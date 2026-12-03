@@ -1,0 +1,69 @@
+/* The verdict between two chapters (verdict.js): the scene dims, the lane's
+   claim appears, Cataly's check runs, and the result answers the claim.
+   verdict.js sets each step's progress (0–1) as --vd-*; nothing here runs on
+   a clock, so it scrubs with the scroll. */
+
+.cv-veil {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: var(--color-shade); opacity: calc(var(--vd-veil, 0) * var(--component-board-veil));
+}
+/* On wide screens only the verdict's side dims; the melt stays in plain view
+   across the rest of the screen. */
+@media (min-width: 901px) {
+  .cv-veil { background: linear-gradient(to right, var(--color-shade) 0 38%, transparent 82%); }
+}
+
+.cv-verdict {
+  --vd-on: var(--color-ruby);
+  /* A column of record at the sheet's edge, centred in the small viewport. */
+  position: absolute; z-index: 2; left: var(--space-edge); right: var(--space-edge); top: 50svh; max-width: var(--component-measure);
+  pointer-events: none; visibility: hidden; color: var(--color-light);
+  opacity: calc(1 - var(--vd-out, 0));
+  translate: 0 calc(-50% - var(--vd-out, 0) * var(--space-lg));
+}
+.cv-verdict[data-live] { visibility: visible; }
+.cv-verdict[data-held="true"] { --vd-on: var(--color-mint); }
+/* Each step rises a little into place as it arrives. */
+.cv-verdict :is(.vd-who, .vd-claim) { opacity: var(--vd-claim, 0); translate: 0 calc((1 - var(--vd-claim, 0)) * var(--space-sm)); }
+.cv-verdict :is(.vd-who--cataly, .vd-run) { opacity: var(--vd-run, 0); translate: 0 calc((1 - var(--vd-run, 0)) * var(--space-sm)); }
+.cv-verdict .vd-call { opacity: var(--vd-call, 0); translate: 0 calc((1 - var(--vd-call, 0)) * var(--space-sm)); }
+.cv-verdict .vd-evidence { opacity: var(--vd-evidence, 0); }
+
+.vd-who { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--type-caption-size); font-weight: var(--type-caption-weight); line-height: var(--type-caption-height); color: var(--color-light-muted); }
+.vd-mark {
+  display: inline-grid; place-items: center; width: var(--space-lg); height: var(--space-lg); border-radius: var(--radius-slip);
+  background: color-mix(in srgb, var(--color-light) 14%, transparent); color: var(--color-light);
+}
+.vd-who--cataly .vd-mark { background: var(--color-light); color: var(--color-ink); }
+.vd-claim q { quotes: "\201C" "\201D"; }
+/* A claim the check refutes is struck through, line by line, as the result comes in. */
+.cv-verdict:not([data-held="true"]) .vd-claim q {
+  background: linear-gradient(var(--vd-on), var(--vd-on)) 0 56% / calc(var(--vd-call, 0) * 100%) var(--component-focus-width) no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.cv-verdict:not([data-held="true"]) .vd-claim { color: color-mix(in srgb, var(--color-light) calc(100% - var(--vd-call, 0) * 30%), var(--color-light-muted)); }
+.vd-run code { font-family: var(--type-code-family); font-size: var(--type-code-size); font-weight: var(--type-code-weight); line-height: var(--type-code-height); overflow-wrap: anywhere; }
+.vd-run code::before { content: "$ "; color: var(--color-light-muted); }
+/* The check running: a hairline that fills, then takes the result's colour. */
+.vd-bar { display: block; height: var(--component-focus-width); margin-top: var(--space-sm); background: color-mix(in srgb, var(--color-light) 14%, transparent); }
+.vd-bar::before {
+  content: ""; display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(var(--vd-check, 0));
+  background: color-mix(in srgb, var(--vd-on) calc(var(--vd-call, 0) * 100%), var(--color-light-muted));
+}
+.vd-call strong { color: var(--vd-on); }
+.vd-call span { color: var(--color-light-muted); }
+.vd-evidence code { font-family: var(--type-code-family); font-size: var(--type-caption-size); line-height: var(--type-code-height); color: var(--color-light-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The column's spacing; .cv-verdict outranks the sheets' paragraph reset (sheet.css). */
+.cv-verdict .vd-claim { margin-top: var(--space-sm); font-family: var(--type-lead-family); font-size: var(--type-lead-size); font-weight: var(--type-lead-weight); line-height: var(--type-lead-height); letter-spacing: var(--type-lead-tracking); text-wrap: balance; }
+.cv-verdict .vd-who--cataly { margin-top: var(--space-xxl); }
+.cv-verdict .vd-run { margin-top: var(--space-sm); }
+.cv-verdict .vd-call { margin-top: var(--space-xl); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-md); }
+.vd-call strong { font-family: var(--type-title-family); font-size: var(--type-title-size); font-weight: var(--type-title-weight); line-height: var(--type-title-height); letter-spacing: var(--type-title-tracking); }
+.vd-call span { font-size: var(--type-body-size); }
+.cv-verdict .vd-evidence { margin-top: var(--space-md); padding-left: var(--space-ms); border-left: var(--component-focus-width) solid var(--vd-on); }
+
+@media (max-width: 700px) {
+  .cv-verdict .vd-who--cataly { margin-top: var(--space-xl); }
+  .cv-verdict .vd-call { margin-top: var(--space-lg); }
+}

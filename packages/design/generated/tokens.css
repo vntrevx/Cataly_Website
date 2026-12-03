@@ -33,6 +33,8 @@
   --component-board-lift-art: 18;
   --component-board-lift-head: 110;
   --component-board-lift-states: 64;
+  --component-board-melt-drift: .06;
+  --component-board-melt-feather: .2;
   --component-board-overview: .24;
   --component-board-perspective: 1500px;
   --component-board-pull: .42;
@@ -41,7 +43,8 @@
   --component-board-tile: 96px 92px;
   --component-board-tilt: 10;
   --component-board-tilt-narrow: 6;
-  --component-board-travel: .95;
+  --component-board-travel: 1.6;
+  --component-board-veil: .74;
   --component-column: min(40vw, 34rem);
   --component-focus-offset: 3px;
   --component-focus-width: 2px;

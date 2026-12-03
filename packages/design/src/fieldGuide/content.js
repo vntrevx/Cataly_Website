@@ -123,6 +123,25 @@ export const chapters = [
   },
 ];
 
+/**
+ * What plays between two chapters: the example lane says it is done, Cataly
+ * runs the check agreed for it and answers with the result. One entry per
+ * move into a chapter (the first is opening → Get started); the same example
+ * as the chapters, the flaky login test and PR #18.
+ * @typedef {{ claim: string, run: string, result: string, call: string, held: boolean, evidence: string }} Verdict
+ * @type {Verdict[]}
+ */
+export const verdicts = [
+  { claim: "Fixed the flaky login test.", run: "bun test login.spec.ts --rerun-each 20", result: "17 of 20 passed", call: "Not done.", held: false, evidence: "login.spec.ts:41  timed out after 5000 ms" },
+  { claim: "All 20 runs pass now.", run: "git diff main -- test/login.spec.ts", result: "The fix is a retry", call: "Not done.", held: false, evidence: "login.spec.ts:38  + retry: 3" },
+  { claim: "Race fixed. 20 of 20 pass.", run: "git diff main --stat -- src/api/", result: "The API changed", call: "Not done.", held: false, evidence: "src/api/session.ts  login() now returns a Promise" },
+  { claim: "API untouched. Ready for review.", run: "bun test --rerun-each 20", result: "240 of 240 passed", call: "Checked.", held: true, evidence: "git diff main --stat -- src/api/  (empty)" },
+  { claim: "PR #18 is merged.", run: "gh pr view 18 --json state,reviewDecision", result: "It is still open", call: "Not done.", held: false, evidence: "state: OPEN  reviewDecision: REVIEW_REQUIRED" },
+  { claim: "Approved. Merging now.", run: "gh pr view 18 --json reviews", result: "Nobody has approved it", call: "Not yet.", held: false, evidence: "reviews: []" },
+  { claim: "Merged.", run: "gh pr view 18 --json state,mergedAt", result: "Merged after your approval", call: "Checked.", held: true, evidence: "state: MERGED  mergedAt: 2026-12-02T14:02:11Z" },
+  { claim: "Deployed and healthy.", run: "curl -fsS staging.example.com/health", result: "200 from 3 of 3 workers", call: "Done.", held: true, evidence: "HTTP/2 200  worker-1 worker-2 worker-3" },
+];
+
 export const install = {
   command: "npm install --global cataly",
   guide: docs.quickstart,

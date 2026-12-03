@@ -647,6 +647,18 @@
       "css": "--component-board-lift-states"
     },
     {
+      "path": "components.boardMeltDrift",
+      "value": ".06",
+      "resolved": ".06",
+      "css": "--component-board-melt-drift"
+    },
+    {
+      "path": "components.boardMeltFeather",
+      "value": ".2",
+      "resolved": ".2",
+      "css": "--component-board-melt-feather"
+    },
+    {
       "path": "components.boardOverview",
       "value": ".24",
       "resolved": ".24",
@@ -696,9 +708,15 @@
     },
     {
       "path": "components.boardTravel",
-      "value": ".95",
-      "resolved": ".95",
+      "value": "1.6",
+      "resolved": "1.6",
       "css": "--component-board-travel"
+    },
+    {
+      "path": "components.boardVeil",
+      "value": ".74",
+      "resolved": ".74",
+      "css": "--component-board-veil"
     },
     {
       "path": "components.column",

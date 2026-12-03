@@ -1,10 +1,9 @@
 // One large board of paper. The opening and every chapter are sheets laid out
-// on it; native scroll moves a camera across the board. Between sheets the
-// camera pulls back so the paper and the neighbouring sheets show, tilts toward
-// where it is going, and each sheet's title, instrument and art lift off the
-// board to different depths. At rest it sits exactly on one sheet, flat and
-// unscaled, so controls are crisp and hit-test normally. The last stop is the
-// whole board, fitted beside the closing invitation.
+// on it; native scroll moves a camera across the board. Between chapters one
+// sheet melts into the next; the last move pulls back, tilts and lifts each
+// sheet's title, instrument and art to different depths until the whole board
+// sits beside the closing invitation. At rest the camera sits exactly on one
+// sheet, flat and unscaled, so controls are crisp and hit-test normally.
 //
 // Scroll stays native (keyboard, wheel, touch, trackpads, history, find); only
 // the camera is smoothed toward the scroll position. Every value is a function
@@ -13,24 +12,16 @@
 
 import { markPath } from "../components/openingIntro";
 
-// Each move between two sheets has its own choreography, after the KPR
-// scroll presentation: the hero shrinking into a card, a page laid down, a
-// whip pan, glyph tiles, a dive over the board, a turn of the paper, a
-// parallax rise, a dealt card. Values scale the board tokens; each kind is a
-// pure function of the move's progress, so it plays backwards exactly.
-// `drift` is the momentum every kind shares (see dress): whip and rise move
-// their layers along the move themselves, mosaic keeps its words still.
+// A move between two chapters melts one sheet into the next: both stay on
+// screen and drift a little along the move while the next one seeps in
+// through a soft, uneven front (meltFront), under the verdict that plays in the
+// middle (verdict.js). The last move pulls back to the whole board. Each kind
+// is a pure function of the move's progress, so it plays backwards exactly.
+// `drift` is the momentum the layers share (see dress).
 const MOVES = {
-  rest:     { pull: 0, tilt: 0, lift: 0, spin: 0, skew: 0, overhead: 0, drift: 0 },
-  lift:     { pull: 1, tilt: 1, lift: 1, spin: 0, skew: 0, overhead: 0, drift: 1 },
-  flip:     { pull: .45, tilt: .3, lift: .2, spin: 0, skew: 0, overhead: 0, drift: 1 },
-  whip:     { pull: .12, tilt: .5, lift: 0, spin: 0, skew: 1, overhead: 0, drift: 0 },
-  mosaic:   { pull: .22, tilt: 0, lift: 0, spin: 0, skew: 0, overhead: 0, drift: 0 },
-  dive:     { pull: 1.4, tilt: .4, lift: 1.4, spin: 0, skew: 0, overhead: 2, drift: 1 },
-  spin:     { pull: .75, tilt: 0, lift: .7, spin: 1, skew: 0, overhead: 0, drift: 1 },
-  rise:     { pull: 0, tilt: 0, lift: 0, spin: 0, skew: 0, overhead: 0, drift: 0 },
-  deal:     { pull: .3, tilt: .3, lift: 0, spin: 0, skew: 0, overhead: 0, drift: 1 },
-  overview: { pull: 1, tilt: 1, lift: 1, spin: 0, skew: 0, overhead: 0, drift: 1 },
+  rest:     { pull: 0, tilt: 0, lift: 0, drift: 0 },
+  melt:     { pull: .05, tilt: 0, lift: 0, drift: 1 },
+  overview: { pull: 1, tilt: 1, lift: 1, drift: 1 },
 };
 // How far each layer trails along a move, in sheet widths or heights: the
 // title leads, the instrument follows, the art lags behind the sheet.
@@ -45,16 +36,18 @@ const round2 = n => Math.round(n * 100) / 100;
  *   page: HTMLElement, stage: HTMLElement, world: HTMLElement, paper: HTMLElement, track: HTMLElement,
  *   spreads: { el: HTMLElement, dwell: number, overview?: boolean, move?: string,
  *              ground: "dark" | "rose" | "paper", layers?: Record<string, HTMLElement | null> }[],
- *   paths: { at: [number, number][], moves: string[] }[],
+ *   paths: [number, number][][],
  *   roundC: number,
  *   onDwell: (index: number, fraction: number) => void,
+ *   onTravel: (index: number, u: number, still: boolean) => void,
  *   reduce: MediaQueryList,
  * }} options `paths` lays the sheets (every spread but the overview, in
- *   order) and names each arrival's move; the board takes the path whose
- *   whole shape, at this screen's sheet size, comes closest to `roundC`
- *   (width over height).
+ *   order); the board takes the path whose whole shape, at this screen's
+ *   sheet size, comes closest to `roundC` (width over height). `onTravel`
+ *   gets the move under way (index of the stop it leaves) and its progress,
+ *   or -1 at rest.
  */
-export function mountBoard({ page, stage, world, paper, track, spreads, paths, roundC, onDwell, reduce }) {
+export function mountBoard({ page, stage, world, paper, track, spreads, paths, roundC, onDwell, onTravel, reduce }) {
   const abort = new AbortController();
   const { signal } = abort;
   // Sheet art waits for the page's own load, so the opening art has the line to itself.
@@ -77,6 +70,7 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
       gap: n("gap"), travel: n("travel"), pull: n("pull"), pullNarrow: n("pull-narrow"),
       tilt: n("tilt"), tiltNarrow: n("tilt-narrow"), smoothing: n("smoothing"),
       lift: { head: n("lift-head"), states: n("lift-states"), bg: n("lift-art") },
+      meltFeather: n("melt-feather"), meltDrift: n("melt-drift"),
       tile: [tx, ty],
     };
   }
@@ -90,29 +84,46 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
     paper.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   }
 
-  // Glyph tiles for the mosaic move: a diagonal front broken into clusters,
-  // one cumulative clip path per step (px of the sheet), computed per layout.
-  let tiles = [];
-  function cutTiles() {
-    const cols = W > 700 ? 16 : 8, rows = W > 700 ? 10 : 14, gapPx = Math.max(2, Math.round(W / 320));
-    const bands = Array.from({ length: 18 }, () => "");
-    const cw = W / cols, ch = H / rows;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const grain = ((x * 31 + y * 47 + x * y * 7) % 19) / 19;
-      const rank = .5 * (x / cols) + .2 * (y / rows) + .3 * grain;
-      const x0 = round2(x * cw + gapPx), y0 = round2(y * ch + gapPx), x1 = round2((x + 1) * cw - gapPx), y1 = round2((y + 1) * ch - gapPx);
-      bands[Math.min(bands.length - 1, Math.floor(rank * bands.length))] += `M${x0} ${y0}H${x1}V${y1}H${x0}Z`;
+  // The melt front: a mask three sheets long along the move, clear for the
+  // first sheet, opaque for the last, with a soft uneven front between them
+  // (smooth noise, finer across the move so it runs in tongues). Sliding it
+  // across the arriving sheet lets that sheet seep in from the side it comes
+  // from. One small image per direction and layout, scaled up by the mask.
+  let melts = {};
+  function meltFront(axis, sign) {
+    const key = axis + sign;
+    if (melts[key]) return melts[key];
+    const along = 3 * 120, across = Math.max(48, Math.round(120 * (axis === "x" ? H / W : W / H)));
+    const lattice = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+    const smooth = t => t * t * (3 - 2 * t);
+    const noise = (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), xf = smooth(x - xi), yf = smooth(y - yi);
+      const top = lattice(xi, yi) + (lattice(xi + 1, yi) - lattice(xi, yi)) * xf;
+      const bottom = lattice(xi, yi + 1) + (lattice(xi + 1, yi + 1) - lattice(xi, yi + 1)) * xf;
+      return top + (bottom - top) * yf;
+    };
+    const canvas = document.createElement("canvas");
+    canvas.width = axis === "x" ? along : across; canvas.height = axis === "x" ? across : along;
+    const ctx = canvas.getContext("2d"), img = ctx.createImageData(canvas.width, canvas.height);
+    const F = tune.meltFeather;
+    for (let i = 0; i < along; i++) for (let j = 0; j < across; j++) {
+      const t = i / (along / 3), c = j / across * (axis === "x" ? H / W : W / H);
+      const n = .65 * noise(t * 1.6, c * 5) + .35 * noise(t * 3.4 + 9, c * 11 + 4) - .5;
+      const d = clamp01((t - 1.5 + .55 * n + F) / (2 * F));
+      const a = Math.round(255 * d * d * (3 - 2 * d));
+      const p = sign > 0 ? i : along - 1 - i;
+      const o = 4 * (axis === "x" ? j * canvas.width + p : p * canvas.width + j);
+      img.data[o + 3] = a;
     }
-    tiles = [];
-    let acc = "";
-    for (const band of bands) { acc += band; tiles.push(acc); }
+    ctx.putImageData(img, 0, 0);
+    return (melts[key] = `url("${canvas.toDataURL()}")`);
   }
 
   // A sheet's own pose during a move: its role ("from", "to" or none), the
   // move's kind and progress. Rest leaves every inline style empty.
-  function dress(s, role, kind, u, e, bump, dx, dy, back) {
+  function dress(s, role, kind, u, e, bump, dx, dy, step) {
     const el = s.el, L = s.layers ?? {};
-    let sheet = "", origin = "", clip = "", layer = { head: "", states: "", bg: "" }, fade = "";
+    let sheet = "", mask = "", maskAt = "", layer = { head: "", states: "", bg: "" }, fade = "";
     const lift = MOVES[kind]?.lift ?? 0, drift = MOVES[kind]?.drift ?? 0;
     // Momentum: the leaving sheet's layers run ahead out of view and the
     // arriving sheet's come in from the same side, each at its own speed, so
@@ -124,41 +135,42 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
         layer[name] = `translate3d(${round2(-dx * W * k)}px, ${round2(-dy * H * k)}px, ${round2(depth * lift * bump)}px)`;
       }
     }
-    if (kind === "flip" && role === "to") {
-      // The next page lies hinged on its lower edge and is laid down flat.
-      const t = ease(clamp01(u * 1.2 - .1));
-      origin = "50% 100%"; sheet = `rotateX(${round2(82 * (1 - t))}deg)`;
-    } else if (kind === "whip" && role) {
-      // A fast pan: layers trail at different speeds along the move.
-      const away = role === "from" ? e : e - 1;
-      layer = { head: `translate3d(${round2(-dx * W * .22 * away)}px, 0, 0)`, states: `translate3d(${round2(-dx * W * .12 * away)}px, 0, 0)`, bg: `translate3d(${round2(dx * W * .06 * away)}px, 0, 0)` };
-    } else if (kind === "rise" && role) {
-      // One camera rise: the title leaves first, the art last; the next sheet mirrors it.
-      const away = role === "from" ? e : e - 1, v = dy || 1;
-      layer = { head: `translate3d(0, ${round2(-v * H * .28 * away)}px, 0)`, states: `translate3d(0, ${round2(-v * H * .16 * away)}px, 0)`, bg: `translate3d(0, ${round2(v * H * .04 * away)}px, 0)` };
-    } else if (kind === "mosaic" && role === "to") {
-      // The next sheet rides with the camera and appears tile by tile over the old one.
-      const t = e, step = Math.floor(clamp01((u - .08) / .8) * tiles.length);
-      sheet = `translate3d(${round2(back[0] * (1 - t))}px, ${round2(back[1] * (1 - t))}px, 0)`;
-      clip = step >= tiles.length ? "" : step <= 0 ? "inset(0 0 100% 0)" : `path("${tiles[step - 1]}")`;
-    }
-    // Tiles never cut through words: the old sheet's text leaves before the
-    // tiles reach it, the new sheet's text arrives once they have filled in.
-    if (kind === "mosaic" && role) fade = String(round2(role === "from" ? 1 - clamp01(u * 5) : clamp01((u - .82) * 6))); else if (kind === "deal" && role === "to") {
-      // Dealt like a card: thrown in from above and beyond, it lands flat.
-      const t = ease(clamp01((u - .05) / .9));
-      sheet = `translate3d(${round2((dx || 1) * W * .7 * (1 - t))}px, ${round2(-H * .75 * (1 - t))}px, ${round2(420 * (1 - t))}px) rotateZ(${round2(-(dx || 1) * 16 * (1 - t))}deg)`;
+    if (kind === "melt" && role) {
+      // Both sheets ride with the camera, so neither slides away: the leaving
+      // one drifts a little on along the move, the arriving one drifts in
+      // from the same side and seeps through the front over it.
+      const k = tune.meltDrift, rest = role === "from" ? e : e - 1;
+      sheet = `translate3d(${round2(step[0] * rest - dx * W * k * rest)}px, ${round2(step[1] * rest - dy * H * k * rest)}px, 0)`;
+      if (role === "to") {
+        const axis = Math.abs(step[0]) >= Math.abs(step[1]) ? "x" : "y", sign = (axis === "x" ? dx : dy) || 1, len = axis === "x" ? W : H;
+        const r = ease(clamp01((u - .12) / .76)), at = round2(-2 * len * (sign > 0 ? r : 1 - r));
+        if (r < 1) {
+          mask = meltFront(axis, sign);
+          maskAt = axis === "x" ? `${at}px 0px / ${3 * W}px ${H}px` : `0px ${at}px / ${W}px ${3 * H}px`;
+        }
+      }
+      // The front never runs through words: the leaving sheet's text has gone
+      // before the verdict plays, the arriving sheet's comes once it is whole.
+      fade = String(round2(role === "from" ? 1 - clamp01(u * 5) : clamp01((u - .84) * 6.25)));
     }
     if (el.style.transform !== sheet) el.style.transform = sheet;
-    if (el.style.transformOrigin !== origin) el.style.transformOrigin = origin;
-    if (el.style.clipPath !== clip) el.style.clipPath = clip;
+    // The front image is set once per move; each frame only slides it.
+    if (s.mask !== mask) {
+      s.mask = mask;
+      Object.assign(el.style, { maskImage: mask, maskRepeat: mask && "no-repeat", maskPosition: "", maskSize: "" });
+    }
+    if (s.maskAt !== maskAt) {
+      s.maskAt = maskAt;
+      const [where, size] = maskAt ? maskAt.split(" / ") : ["", ""];
+      Object.assign(el.style, { maskPosition: where, maskSize: size });
+    }
     for (const name of ["head", "states", "bg"]) {
       const node = L[name];
       if (node && node.style.transform !== layer[name]) node.style.transform = layer[name];
     }
     // Text layers fade by opacity alone, which (unlike a transform) never
     // becomes the containing block of a whole-scene instrument.
-    s.texts ??= [...el.querySelectorAll(":scope .fg-head, :scope .fg-states, :scope .lane, :scope .request")];
+    s.texts ??= [...el.querySelectorAll(":scope .fg-head, :scope .fg-states, :scope .fg-ticks, :scope .lane, :scope .request")];
     for (const node of s.texts) if (node.style.opacity !== fade) node.style.opacity = fade;
   }
 
@@ -170,9 +182,10 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
     // The same letter keeps its round shape whether the sheets are landscape
     // or a phone's portrait: take the path closest to roundC at this size.
     const span = (at, i) => (Math.max(...at.map(p => p[i])) - Math.min(...at.map(p => p[i])) + 1);
-    const offRound = p => Math.abs(Math.log((span(p.at, 0) * (W + gap) - gap) / (span(p.at, 1) * (H + gap) - gap) / roundC));
-    const path = paths.reduce((best, p) => offRound(p) < offRound(best) ? p : best);
-    sheets.forEach((s, k) => { s.at = path.at[k]; if (k) s.move = path.moves[k - 1]; });
+    const offRound = at => Math.abs(Math.log((span(at, 0) * (W + gap) - gap) / (span(at, 1) * (H + gap) - gap) / roundC));
+    const path = paths.reduce((best, at) => offRound(at) < offRound(best) ? at : best);
+    sheets.forEach((s, k) => { s.at = path[k]; });
+    melts = {};
     pos = spreads.map(s => s.at ? [Math.round(s.at[0] * (W + gap)), Math.round(s.at[1] * (H + gap))] : null);
     sheets.forEach(s => {
       const [x, y] = pos[spreads.indexOf(s)];
@@ -208,9 +221,8 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
       if (i < last) { segments.push({ kind: "travel", i, start: total, len: tune.travel }); total += tune.travel; }
     });
     track.style.height = `calc(${(total + 1).toFixed(3)} * 100svh)`;
-    cutTiles();
     // The scroll budget for tools and tests: [kind, stop id, start, length] in screens.
-    track.dataset.segments = JSON.stringify(segments.map(g => [g.kind, spreads[g.i].el.id, +g.start.toFixed(3), g.len, g.kind === "travel" ? spreads[g.i + 1].move ?? "lift" : null]));
+    track.dataset.segments = JSON.stringify(segments.map(g => [g.kind, spreads[g.i].el.id, +g.start.toFixed(3), g.len, g.kind === "travel" ? spreads[g.i + 1].move ?? "melt" : null]));
     lastKey = "";
     render(true);
   }
@@ -233,31 +245,32 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
     const bump = still ? 0 : Math.sin(Math.PI * u);
     const A = pose(a), B = pose(b);
     const narrow = W <= 700;
-    const kind = still || u === 0 ? "rest" : spreads[b].move ?? "lift";
-    const style = MOVES[kind] ?? MOVES.lift;
+    const kind = still || u === 0 ? "rest" : spreads[b].move ?? "melt";
+    const style = MOVES[kind];
     const cx = A.cx + (B.cx - A.cx) * e, cy = A.cy + (B.cy - A.cy) * e;
     const dx = Math.sign(B.cx - A.cx), dy = Math.sign(B.cy - A.cy);
     // Scale travels on a log curve; each kind of move dips below it by its own amount.
     const base = Math.exp(Math.log(A.scale) + (Math.log(B.scale) - Math.log(A.scale)) * e);
     const dip = Math.min(.8, (narrow ? tune.pullNarrow : tune.pull) * style.pull * bump);
     const scale = base * (1 - dip);
-    const baseTilt = narrow ? tune.tiltNarrow : tune.tilt, tilt = baseTilt * style.tilt;
-    const ry = dx * tilt * bump, rx = -dy * tilt * .8 * bump + style.overhead * baseTilt * bump;
-    const rz = style.spin * (dx || dy || 1) * baseTilt * 1.3 * bump, skew = -style.skew * dx * baseTilt * .6 * bump;
+    const tilt = (narrow ? tune.tiltNarrow : tune.tilt) * style.tilt;
+    const ry = dx * tilt * bump, rx = -dy * tilt * .8 * bump;
     const resting = u === 0 && !spreads[a].overview;
-    const key = `${kind}|${round2(cx)}|${round2(cy)}|${round2(scale * 100)}|${round2(rx)}|${round2(ry)}|${round2(rz)}|${round2(skew)}|${round2(u * 100)}`;
+    const key = `${kind}|${round2(cx)}|${round2(cy)}|${round2(scale * 100)}|${round2(rx)}|${round2(ry)}|${round2(u * 100)}`;
     if (force || key !== lastKey) {
       lastKey = key;
       // At rest on a sheet this is a whole-pixel translate: no scale, no rotation.
       world.style.transform = resting
         ? `translate3d(${Math.round(W / 2 - cx)}px, ${Math.round(H / 2 - cy)}px, 0)`
-        : `translate3d(${round2(W / 2)}px, ${round2(H / 2)}px, 0) rotateZ(${round2(rz)}deg) rotateX(${round2(rx)}deg) rotateY(${round2(ry)}deg) skewX(${round2(skew)}deg) scale(${round2(scale * 1000) / 1000}) translate3d(${round2(-cx)}px, ${round2(-cy)}px, 0)`;
+        : `translate3d(${round2(W / 2)}px, ${round2(H / 2)}px, 0) rotateX(${round2(rx)}deg) rotateY(${round2(ry)}deg) scale(${round2(scale * 1000) / 1000}) translate3d(${round2(-cx)}px, ${round2(-cy)}px, 0)`;
       // The paper moves and scales with the camera as one composited layer,
       // shifted by whole tiles: it is never repainted.
       const [tw, th] = tune.tile, ps = Math.max(scale, paperFloor);
       const sx = tw * ps, sy = th * ps, tx = W / 2 - cx * scale, ty = H / 2 - cy * scale;
       paper.style.transform = `translate3d(${round2(((tx % sx) + sx) % sx - sx)}px, ${round2(((ty % sy) + sy) % sy - sy)}px, 0) scale(${round2(ps * 1000) / 1000})`;
       const wide = Boolean(spreads[a].overview || spreads[b].overview);
+      // From the leaving sheet to the arriving one, in board pixels.
+      const step = wide ? [0, 0] : [pos[b][0] - pos[a][0], pos[b][1] - pos[a][1]];
       sheets.forEach(s => {
         const i = spreads.indexOf(s);
         const far = !wide && Math.min(Math.abs(i - a), Math.abs(i - b)) > 2;
@@ -269,10 +282,10 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
           s.artRequested = true;
           for (const img of s.el.querySelectorAll('img[loading="lazy"]')) { img.fetchPriority = "low"; img.loading = "eager"; }
         }
-        // Far out (the overview, a dive) a bystander sheet is a thumbnail: art and title only.
-        s.el.toggleAttribute("data-thumb", (wide && i !== a) || (kind === "dive" && i !== a && i !== b));
+        // Far out (the overview) a bystander sheet is a thumbnail: art and title only.
+        s.el.toggleAttribute("data-thumb", wide && i !== a);
         const role = kind === "rest" ? "" : i === a ? "from" : i === b ? "to" : "";
-        dress(s, role, kind, u, e, bump, dx, dy, i === b ? [pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]] : [0, 0]);
+        dress(s, role, kind, u, e, bump, dx, dy, step);
       });
       const travelling = kind !== "rest";
       stage.toggleAttribute("data-travelling", travelling);
@@ -305,6 +318,7 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
     // start, including the instant the move begins (u = 0).
     if (dwell) onDwell(a, f);
     else { onDwell(a, 1); onDwell(b, 0); }
+    onTravel(dwell ? -1 : a, u, still);
   }
 
   function tick(now) {

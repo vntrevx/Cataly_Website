@@ -5,6 +5,7 @@ import { openingHtml, defineOpening } from "./opening.ts";
 import { chapters, install, docs } from "./content.js";
 import { sheetHtml, beats, mountInstruments, fitSheets } from "./sheet.js";
 import { mountBoard } from "./board.js";
+import { verdictHtml, mountVerdict } from "./verdict.js";
 
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -16,19 +17,12 @@ const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&
 // neighbour already in view at the edge of the last one.
 // Two strokes of the same letter: a tall one for landscape sheets and a wide
 // one for the portrait sheets of a phone. board.js takes whichever comes out
-// closer to a round C at the screen's own proportion. Each move's kind
-// (board.js MOVES) suits its direction: pans along the top and the foot,
-// falls down the side, and the bends taken from above, rising or by turning
-// the paper.
+// closer to a round C at the screen's own proportion. Every move between
+// chapters melts along the stroke, so the next sheet seeps in from the side
+// the letter goes on to.
 const paths = [
-  {
-    at: [[3, 0], [2, 0], [1, 0], [0, 1], [0, 2], [0, 3], [1, 4], [2, 4], [3, 4]],
-    moves: ["lift", "whip", "dive", "flip", "rise", "spin", "mosaic", "deal"],
-  },
-  {
-    at: [[4, 0], [3, 0], [2, 0], [1, 0], [0, 1], [1, 2], [2, 2], [3, 2], [4, 2]],
-    moves: ["lift", "whip", "dive", "rise", "spin", "flip", "mosaic", "deal"],
-  },
+  [[3, 0], [2, 0], [1, 0], [0, 1], [0, 2], [0, 3], [1, 4], [2, 4], [3, 4]],
+  [[4, 0], [3, 0], [2, 0], [1, 0], [0, 1], [1, 2], [2, 2], [3, 2], [4, 2]],
 ];
 // Width over height of a round C.
 const roundC = .85;
@@ -53,6 +47,7 @@ export const pageHtml = () => `<header class="cv-bar">
     ${openingHtml}
     <article id="field-guide" aria-label="Cataly field guide"><h2 class="fg-sr">Cataly field guide</h2>${chapters.map(sheetHtml).join("")}</article>
   </div>
+  ${verdictHtml()}
   ${closingHtml}
 </main>`;
 
@@ -96,6 +91,7 @@ export function mountFieldGuide(page) {
       const sheet = sheets[i - 1];
       if (sheet) sheet.set(Math.floor(f * sheet.count));
     },
+    onTravel: mountVerdict(stage),
   });
   // Sheets have their size once the board is placed.
   const stopFit = fitSheets(guide);
