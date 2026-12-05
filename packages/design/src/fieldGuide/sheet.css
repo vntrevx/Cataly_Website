@@ -46,6 +46,10 @@
 .fg-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .fg-portrait { position: absolute; top: 0; right: 0; display: block; width: 72%; height: 100%; object-fit: cover; object-position: 50% 26%; mask-image: linear-gradient(to right, transparent, var(--color-shade) 34%); }
 [data-col="right"] .fg-portrait { right: auto; left: 0; mask-image: linear-gradient(to left, transparent, var(--color-shade) 34%); }
+/* A picture still on its way waits unseen and comes in once it is decoded
+   (board.js); one already in memory is simply there. */
+.fg-portrait { transition: opacity var(--motion-duration-long) var(--motion-easing-productive-entrance); }
+.fg-portrait[data-pending] { opacity: 0; }
 
 /* Column: title, then the live beat (instrument, caption), then the beat marks. */
 .fg-column {
@@ -82,7 +86,8 @@
 .fg-cap p { color: var(--scene-muted); text-wrap: pretty; }
 /* A caption may end with a link to the page that answers it in full. */
 .fg-cap a { color: var(--scene-fg); font-weight: var(--type-small-weight); text-decoration: underline; text-decoration-color: var(--scene-line); text-underline-offset: .3em; }
-.fg-cap a:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .fg-cap a:hover { text-decoration-color: currentColor; } }
+.fg-cap a:active { text-decoration-color: currentColor; }
 
 /* Beat marks: how many beats this sheet has and which one is live. */
 .fg-ticks { display: flex; gap: var(--space-sm); }
@@ -105,7 +110,8 @@
 .fg-art code { font-family: var(--type-code-family); font-size: var(--type-code-size); font-weight: var(--type-code-weight); }
 .fg-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-lg); row-gap: var(--space-sm); }
 .fg-links a { display: inline-flex; align-items: center; min-height: var(--component-target); color: var(--scene-fg); font-weight: var(--type-small-weight); text-decoration: underline; text-decoration-color: var(--scene-line); text-underline-offset: .3em; }
-.fg-links a:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .fg-links a:hover { text-decoration-color: currentColor; } }
+.fg-links a:active { text-decoration-color: currentColor; }
 
 /* ------------------------------------------------------------ phones */
 /* The art is a band across the top, just under the bar, so the bar never
@@ -146,7 +152,7 @@
   .fg-state { row-gap: var(--space-md); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fg-state, .fg-state[data-pos="on"], .fg-ticks li { transition: none; }
+  .fg-state, .fg-state[data-pos="on"], .fg-ticks li, .fg-portrait { transition: none; }
 }
 
 /* A sheet on its own (Storybook): one viewport, no board. */

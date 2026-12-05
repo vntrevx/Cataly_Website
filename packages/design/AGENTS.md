@@ -15,6 +15,8 @@ DESIGN.md owns every value; generated/ is compiler output. src/fieldGuide/ is th
 - Scene colours come from the `--scene-*` variables set per chapter theme in sheet.css.
 - Every instrument mount works when its chapter is rendered alone, is idempotent and returns a cleanup.
 - Scroll stays native; only the board camera reads it. Do not intercept wheel or touch.
+- A move changes only transforms and opacities from frame to frame: no layout, mask, clip or colour change per frame. Nothing on a sheet at rest may need an offscreen pass (group opacity below 1, a mask): an effect that is away is `visibility: hidden`, not `opacity: 0`. A layer of its own is for what moves or fades and holds no small text.
+- Chapter art comes from `src/fieldGuide/art.js`, three widths per picture; a new picture brings its smaller copies and their `assets.json` entries.
 - The site renders `pageHtml()` on the server and mounts it with `mountFieldGuide` (`./field-guide` entry, no React). Module scope stays browser-free; the first frame before mount must equal the mounted opening (board.css), and `introGate` in <head> decides the loader before the first paint.
 - Phones: sheets are `100lvh` tall and content keeps above `--sheet-hidden`; art is never cropped; every beat fits (sheet.css short-phone rules, then `fitSheets`).
 - Do not import historical scratch prototypes or KPR assets.

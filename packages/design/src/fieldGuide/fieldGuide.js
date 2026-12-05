@@ -42,6 +42,7 @@ export const pageHtml = () => `<header class="cv-bar">
 </header>
 <div class="cv-track" aria-hidden="true"></div>
 <main class="cv-stage">
+  <div class="cv-night" aria-hidden="true"></div>
   <div class="cv-paper" aria-hidden="true"></div>
   <div class="cv-world">
     ${openingHtml}
@@ -80,6 +81,7 @@ export function mountFieldGuide(page) {
   const board = mountBoard({
     page, stage,
     world: page.querySelector(".cv-world"),
+    night: page.querySelector(".cv-night"),
     paper: page.querySelector(".cv-paper"),
     track: page.querySelector(".cv-track"),
     spreads, paths, roundC,
@@ -95,5 +97,9 @@ export function mountFieldGuide(page) {
   });
   // Sheets have their size once the board is placed.
   const stopFit = fitSheets(guide);
-  return () => { stopFit(); board.destroy(); stopInstruments(); };
+  // iOS shows a control's pressed state (:active) only on a page that listens
+  // for touches. This listener does nothing else and never holds a scroll.
+  const touch = new AbortController();
+  page.addEventListener("touchstart", () => {}, { passive: true, signal: touch.signal });
+  return () => { touch.abort(); stopFit(); board.destroy(); stopInstruments(); };
 }

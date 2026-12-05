@@ -2,26 +2,46 @@
    The page's own height is an empty track that only gives native scroll its
    length; board.js turns the scroll position into a camera. */
 
-/* No visible page scrollbar (owner, 2026-12-01); scrolling itself is untouched. */
-html:has(.fg-page) { scrollbar-width: none; background: var(--color-paper); }
+/* No visible page scrollbar (owner, 2026-12-01); scrolling itself is untouched.
+   The page's own ground is what a phone shows past the ends of the scroll
+   (the bounce) and tints its toolbars with: the opening's ground at the top,
+   the paper at the closing overview. A phone held sideways keeps its type
+   size (no automatic text inflation). */
+html:has(.fg-page) { scrollbar-width: none; background: var(--color-ink); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html:has(.fg-page[data-ground="paper"]) { background: var(--color-paper); }
 html:has(.fg-page)::-webkit-scrollbar { display: none; }
 html:has(.fg-page) body { margin: 0; }
 
 /* Phones show and hide their toolbars while scrolling. The stage and every
    sheet are as tall as the large viewport, so a sheet's ground always reaches
    the bottom and the board never relays out; what you read stays inside the
-   small viewport, above the part a toolbar may cover (--sheet-hidden). */
-.fg-page { position: relative; color: var(--color-light); --sheet-hidden: calc(100lvh - 100svh); }
+   small viewport, above the part a toolbar may cover (--sheet-hidden), or
+   above the home indicator where the page runs to the screen's edge.
+   A tap answers at once: no double-tap zoom on the page (pinch still zooms),
+   and the press shows in the control's own colours, not the system's flash. */
+.fg-page {
+  position: relative; color: var(--color-light);
+  --sheet-hidden: max(100lvh - 100svh, env(safe-area-inset-bottom, 0px));
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
 .cv-track { position: relative; width: 1px; pointer-events: none; }
 /* overflow: clip, not hidden: a hidden box can still be scrolled by focus
    moving into another sheet, which would shift the whole board. */
 .cv-stage {
   position: fixed; top: 0; left: 0; right: 0; height: 100lvh; overflow: hidden; overflow: clip;
   perspective: var(--component-board-perspective); perspective-origin: 50% 50%;
-  /* --board-night (board.js): 1 between chapters, falling to 0 on the way
-     out to the closing overview. Night until the board mounts, like the
-     sheets it shows between. */
-  background: color-mix(in srgb, var(--color-shade) calc(var(--board-night, 1) * 100%), var(--color-paper));
+  background: var(--color-paper);
+}
+/* --board-night (board.js): 1 between chapters, falling to 0 on the way out
+   to the closing overview. Night until the board mounts, like the sheets it
+   shows between. board.js sets it on the two elements that read it, the
+   night and the paper, so a change restyles nothing else.
+   The night lies over the paper and thins out by opacity alone (the same
+   colour mixing the two would give), so the board is not repainted as the
+   closing overview turns it to paper. */
+.cv-night {
+  position: absolute; inset: 0; pointer-events: none; background: var(--color-shade);
+  opacity: var(--board-night, 1); will-change: opacity;
 }
 /* The paper's marks are the loader's crescent and jewel, tinted by token;
    at night they stay as a faint grain that shows the board moving. */
@@ -49,27 +69,47 @@ html[data-landing="deep"] .cv-stage:not([data-board]) .cv-world { visibility: hi
 
 /* A sheet lying on the board. At rest it is the screen itself, edge to edge
    with square corners (rounded ones would show the paper in every corner of
-   the viewport); it reads as a sheet with rounded corners once the board
-   shows, while travelling and at the closing overview. */
-.cv-spread { position: absolute; display: block; transform-style: preserve-3d; border-radius: 0; }
-.cv-stage:is([data-travelling], [data-at="start"]) .cv-spread { border-radius: var(--radius-sheet); }
-.cv-spread > :is(.fg-screen, .screen) { border-radius: inherit; }
+   the viewport); it reads as a sheet with rounded corners where the board
+   shows around it (data-lies, board.js): the two sheets of a move and every
+   sheet at the closing overview. The others are not repainted for a move. */
+.cv-spread {
+  position: absolute; display: block; transform-style: preserve-3d; transform-origin: 0 0; border-radius: 0;
+  mask-size: 100% 100%; mask-repeat: no-repeat;
+}
+.cv-spread[data-lies] { border-radius: var(--radius-sheet); }
+.cv-spread > :is(.fg-screen, .screen) {
+  inset: auto; left: 0; top: 0; width: var(--cv-w, 100%); height: var(--cv-h, 100%);
+  transform-origin: 0 0; border-radius: 0;
+}
+.cv-spread[data-lies] > :is(.fg-screen, .screen) { border-radius: var(--radius-sheet); }
 .cv-spread .fg-bg { border-radius: inherit; }
+/* During a melt the arriving sheet is the window its front slides in
+   (data-window, board.js): a third of the sheet's size shown three times as
+   large, so its mask spans three sheets and its corners come out the
+   sheet's own. Its face keeps the sheet's size and is cut to the sheet, as
+   the mask on the sheet itself would cut it. Both only ever move. */
+.cv-spread[data-window] { border-radius: calc(var(--radius-sheet) / 3); }
+.cv-spread[data-window] > :is(.fg-screen, .screen) { overflow: hidden; overflow: clip; }
 .cv-spread[data-far] { visibility: hidden; }
 .cv-spread[data-thumb] :is(.fg-states, .fg-ticks) { visibility: hidden; }
-/* Layers the camera moves keep one raster: scaling them is compositor work,
-   never a repaint per frame. */
+/* Layers the camera moves or fades keep one raster: moving, scaling and
+   fading them is compositor work, never a repaint per frame. */
 /* Whole-scene sheets keep their states unpromoted: a transform there would
    become the containing block of the art that has to cover the sheet. */
-.cv-spread, .cv-spread :is(.fg-head, .fg-bg), .cv-spread:not([data-whole]) .fg-states, .fg-opening :is(.lane, .request, .portrait) { will-change: transform; }
-/* The shadow only shows while the board does; it fades by opacity alone. */
+.cv-spread, .cv-spread > :is(.fg-screen, .screen), .cv-spread :is(.fg-head, .fg-bg), .cv-spread:not([data-whole]) .fg-states, .fg-opening :is(.lane, .request, .portrait, .intro) { will-change: transform; }
+/* No text here: a layer of its own would cost words their sharpest edges. */
+.cv-spread .fg-ticks, .cv-veil { will-change: opacity; }
+/* The shadow only shows while the board moves under the sheets; it fades by
+   opacity alone and is not painted at all while it is away. The arriving
+   sheet of a melt lies exactly on the leaving one, whose shadow serves both. */
 .cv-spread::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   /* The hairline keeps a dark sheet's edge on the night board. */
-  box-shadow: var(--component-sheet-shadow), 0 0 0 var(--component-line) color-mix(in srgb, var(--color-light) 10%, transparent); opacity: 0;
-  transition: opacity var(--motion-duration-medium) var(--motion-easing-productive-standard);
+  box-shadow: var(--component-sheet-shadow), 0 0 0 var(--component-line) color-mix(in srgb, var(--color-light) 10%, transparent);
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--motion-duration-medium) var(--motion-easing-productive-standard), visibility 0s linear var(--motion-duration-medium);
 }
-.cv-stage[data-travelling] .cv-spread::before { opacity: 1; }
+.cv-stage[data-travelling] .cv-spread:is([data-lies="from"], [data-lies="board"])::before { opacity: 1; visibility: visible; transition-delay: 0s; }
 
 /* ------------------------------------------------------------ bar */
 .cv-bar {
@@ -105,7 +145,8 @@ html[data-landing="deep"] .cv-stage:not([data-board]) .cv-world { visibility: hi
 .cv-brand { font-family: var(--type-title-family); font-weight: var(--type-title-weight); font-size: var(--type-subhead-size); letter-spacing: var(--type-title-tracking); }
 .cv-bar nav { display: flex; gap: var(--space-xl); font-size: var(--type-small-size); font-weight: var(--type-small-weight); }
 .cv-bar :is(.cv-brand, nav a) { display: inline-flex; align-items: center; min-height: var(--component-target); }
-.cv-bar nav a:hover { text-decoration: underline; text-underline-offset: .35em; }
+@media (hover: hover) { .cv-bar nav a:hover { text-decoration: underline; text-underline-offset: .35em; } }
+.cv-bar nav a:active { text-decoration: underline; text-underline-offset: .35em; }
 .cv-bar a:focus-visible { outline: var(--component-focus-width) solid currentColor; outline-offset: var(--component-focus-offset); }
 
 /* ------------------------------------------------------------ closing */
@@ -133,7 +174,10 @@ html[data-landing="deep"] .cv-stage:not([data-board]) .cv-world { visibility: hi
   background: var(--color-paper); color: var(--color-paper-ink); cursor: pointer;
   font: var(--type-small-weight) var(--type-small-size) / 1 var(--type-small-family);
 }
-.fg-closing-command button:hover { background: var(--color-ruby); color: var(--color-ink); }
+/* A pointer hovers; a finger presses. On touch a hover would stay on the
+   button after the tap, so the same answer shows only while it is pressed. */
+@media (hover: hover) { .fg-closing-command button:hover { background: var(--color-ruby); color: var(--color-ink); } }
+.fg-closing-command button:active { background: var(--color-ruby); color: var(--color-ink); }
 .fg-closing .fg-links { margin-top: var(--space-lg); }
 .fg-closing .fg-links a { color: var(--color-paper-ink); text-decoration-color: color-mix(in srgb, var(--color-paper-ink) 35%, transparent); }
 .fg-closing .fg-closing-legal { margin-top: var(--space-xxl); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }

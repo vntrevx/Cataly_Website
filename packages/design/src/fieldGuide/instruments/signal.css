@@ -3,6 +3,18 @@
 .cti-brief { display: grid; gap: var(--space-md); padding: var(--space-lg); }
 .cti-brief .fg-label { color: var(--color-paper-ink); }
 .cti-heading input { display: block; width: 100%; min-height: var(--component-target); margin-top: var(--space-xs); padding: var(--space-sm) 0; color: var(--color-paper-ink); background: transparent; border: 0; border-bottom: var(--component-line) solid currentColor; border-radius: 0; font: var(--type-code-weight) var(--type-code-size) / var(--type-code-height) var(--type-code-family); }
+/* iOS zooms the whole page into a focused field whose type is smaller than
+   the body size, and leaves it zoomed. There the field is set at the body
+   size and shown at the code size (--fit: code size over body size), in the
+   same box, so it looks the same and the page stays put. */
+@supports (-webkit-touch-callout: none) {
+  .cti-heading input {
+    --fit: .9375;
+    font-size: var(--type-body-size); transform: scale(var(--fit)); transform-origin: 0 0;
+    width: calc(100% / var(--fit)); min-height: calc(var(--component-target) / var(--fit)); padding-block: calc(var(--space-sm) / var(--fit));
+    margin-bottom: calc(var(--component-target) * (1 - 1 / var(--fit)));
+  }
+}
 .cti-tear small { margin-bottom: var(--space-xs); }
 .cti-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 .cti-seal { background: var(--color-paper-ink); color: var(--color-paper); }
@@ -11,7 +23,10 @@
 .cti-folio { display: grid; gap: var(--space-lg); }
 .cti-sentence { display: grid; justify-items: start; gap: var(--space-sm); }
 .cti-sentence button { display: block; min-height: var(--component-target); padding: 0; border: 0; background: transparent; color: var(--scene-fg); text-align: start; font: var(--type-lead-weight) var(--type-lead-size) / var(--type-lead-height) var(--type-lead-family); letter-spacing: var(--type-lead-tracking); }
-.cti-sentence button:is(:hover, [aria-pressed="true"]) { color: var(--scene-accent); text-decoration: underline; text-decoration-thickness: var(--component-line); text-underline-offset: var(--space-xs); }
+/* A pointer hovers; a finger presses: on touch a hover would stay after the
+   tap and read as the pressed state it shares its look with. */
+.cti-sentence button:is(:active, [aria-pressed="true"]) { color: var(--scene-accent); text-decoration: underline; text-decoration-thickness: var(--component-line); text-underline-offset: var(--space-xs); }
+@media (hover: hover) { .cti-sentence button:hover { color: var(--scene-accent); text-decoration: underline; text-decoration-thickness: var(--component-line); text-underline-offset: var(--space-xs); } }
 .cti-margin, .cti-hub { border-top: var(--component-line) solid var(--scene-line); padding-top: var(--space-md); }
 .cti-margin span { display: block; margin-top: var(--space-xs); max-width: var(--component-measure); text-wrap: pretty; }
 .cti-room-picker { min-width: 0; margin: 0; border: 0; padding: 0; }

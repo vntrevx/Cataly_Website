@@ -11,27 +11,55 @@
   /* Where the portrait starts (full bleed, slightly pushed in) and where its
      plate settles; phones start on the whole picture instead. */
   --start-top: 0px; --start-height: 100%; --start-zoom: 1.32; --start-edge: 0%; --plate-top: 9svh;
+  /* How far the settled plate's edges fade into the ground; where the picture
+     is held in its plate and the point the push-in closes on (fractions of
+     the plate). opening.ts reads these. */
+  --plate-fade: 18%; --picture-x: .46; --picture-y: .37; --push-x: .44; --push-y: .39;
   /* Part of the sheet a phone toolbar may cover: nothing you read sits there. */
   --hidden: var(--sheet-hidden, 0px);
   position: absolute; inset: 0; overflow: hidden; isolation: isolate;
 }
 .fg-opening :is(p, h1, h2) { margin: 0; }
 
-/* Portrait: full bleed at first, then it settles into a framed plate. */
-.fg-opening .portrait { position: absolute; left: 50%; top: calc(var(--start-top) + (var(--plate-top) - var(--start-top)) * var(--travel)); translate: -50% 0; overflow: hidden;
-  width: calc(100% + (var(--wide) - 100%) * var(--travel));
-  height: calc(var(--start-height) + (var(--wide) * 2 / 3 - var(--start-height)) * var(--travel));
-  --fade: calc(var(--travel) * 18%);
-  --edge: max(var(--fade), var(--start-edge));
-  mask-image: linear-gradient(to right, transparent, var(--color-shade) var(--fade), var(--color-shade) calc(100% - var(--fade)), transparent),
-    linear-gradient(transparent, var(--color-shade) var(--edge), var(--color-shade) calc(100% - var(--edge)), transparent);
-  mask-composite: intersect;
+/* Portrait: full bleed at first, then it settles into a framed plate. The
+   stylesheet lays the plate out where it starts, which is the first frame
+   before any script. From there opening.ts takes it to the settled plate
+   (--wide across, --plate-top down, its edges fading by --plate-fade) by
+   moving and scaling the plate, its picture and the fades at its edges:
+   transforms only, so nothing is laid out or painted while it travels. */
+.fg-opening .portrait { position: absolute; inset: 0; }
+.fg-opening .plate {
+  position: absolute; left: 0; top: var(--start-top); width: 100%; height: var(--start-height); overflow: hidden;
+  transform-origin: 0 0; will-change: transform;
+  mask-image: linear-gradient(transparent, var(--color-shade) var(--start-edge), var(--color-shade) calc(100% - var(--start-edge)), transparent);
 }
-.fg-opening .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 46% 37%; transform: scale(calc(var(--start-zoom) - (var(--start-zoom) - 1) * var(--travel))); transform-origin: 44% 39%; }
-.fg-opening .portrait::after {
-  content: ""; position: absolute; inset: 0; opacity: calc(1 - var(--travel));
+.fg-opening .plate img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: calc(var(--picture-x) * 100%) calc(var(--picture-y) * 100%);
+  transform: scale(var(--start-zoom)); transform-origin: calc(var(--push-x) * 100%) calc(var(--push-y) * 100%);
+}
+.fg-opening .plate::after {
+  content: ""; position: absolute; inset: 0; opacity: calc(1 - var(--travel)); will-change: opacity;
   background: linear-gradient(110deg, color-mix(in srgb, var(--color-ink) 50%, transparent), transparent 53%), linear-gradient(to top, color-mix(in srgb, var(--color-ink) 72%, transparent), transparent 35%);
 }
+/* Mounted: opening.ts gives the plate and its picture their boxes and poses.
+   At rest the picture is painted with its plate, at its own size (the
+   sharpest it gets); only while it travels is it a layer of its own.
+   The plate's edges fade under four bands of the ground's own colour, each
+   growing from its edge, which is the same picture a mask would give on
+   this ground without a mask to repaint. The bands lie on a frame over the
+   plate (.fades, same box and pose) that cuts nothing off: each runs on
+   past the plate's edge, solid, half its depth, so the edge never shows a
+   line of picture where the plate cuts it mid-pixel. */
+.fg-opening.js .plate { mask-image: none; }
+.fg-opening.js .plate img { position: absolute; max-width: none; object-fit: fill; transform: none; transform-origin: 0 0; }
+.fg-opening .fades { position: absolute; transform-origin: 0 0; pointer-events: none; --reach: calc(var(--plate-fade) * 1.5); --past: calc(var(--plate-fade) / -2); }
+.fg-opening .fades i { position: absolute; will-change: transform; }
+.fg-opening .fades i[data-edge="left"] { inset: -1px auto -1px var(--past); width: var(--reach); transform-origin: 33.333% 0; background: linear-gradient(to right, var(--color-ink) 33.333%, transparent); }
+.fg-opening .fades i[data-edge="right"] { inset: -1px var(--past) -1px auto; width: var(--reach); transform-origin: 66.667% 0; background: linear-gradient(to left, var(--color-ink) 33.333%, transparent); }
+.fg-opening .fades i[data-edge="top"] { inset: var(--past) -1px auto -1px; height: var(--reach); transform-origin: 0 33.333%; background: linear-gradient(to bottom, var(--color-ink) 33.333%, transparent); }
+.fg-opening .fades i[data-edge="bottom"] { inset: auto -1px var(--past) -1px; height: var(--reach); transform-origin: 0 66.667%; background: linear-gradient(to top, var(--color-ink) 33.333%, transparent); }
+/* Carries the settled plate's width and top as lengths opening.ts can read. */
+.fg-opening .gauge { position: absolute; left: 0; top: 0; width: var(--wide); height: var(--plate-top); visibility: hidden; pointer-events: none; }
 
 /* Intro: the verbs, the wordmark, one line of identification. */
 .fg-opening .intro { position: absolute; inset: 0; padding: var(--space-edge); transform: translateY(calc(-135svh * var(--phase))); pointer-events: none; }
@@ -55,6 +83,13 @@
 .fg-opening[data-world-open] .world { clip-path: none; }
 .fg-opening .world img { display: block; height: 100%; width: min(100%, 120svh); margin-left: auto; object-fit: cover; object-position: center 32%; mask-image: linear-gradient(90deg, transparent, var(--color-shade) 32%); }
 .fg-opening .world::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--color-ink) 90%, transparent) 0%, color-mix(in srgb, var(--color-ink) 56%, transparent) 21%, transparent 64%); }
+/* A picture still on its way waits unseen and comes in once it is decoded
+   (opening.ts); one already in memory is simply there. */
+.fg-opening :is(.plate, .world) img { transition: opacity var(--motion-duration-long) var(--motion-easing-productive-entrance); }
+.fg-opening :is(.plate, .world) img[data-pending] { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .fg-opening :is(.plate, .world) img { transition: none; }
+}
 .fg-opening .follow { position: absolute; inset: 60svh var(--space-edge) auto; text-align: center; pointer-events: none;
   opacity: clamp(0, min((var(--next) - .18) * 8, (.54 - var(--next)) * 9), 1);
 }
@@ -67,7 +102,8 @@
   color: inherit; font-weight: var(--type-small-weight); text-decoration: underline; text-underline-offset: .3em;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
 }
-.fg-opening .guide-entry:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .fg-opening .guide-entry:hover { text-decoration-color: currentColor; } }
+.fg-opening .guide-entry:active { text-decoration-color: currentColor; }
 .fg-opening .lane .guide-entry { visibility: hidden; }
 .fg-opening[data-world-open] .lane .guide-entry { visibility: visible; }
 .fg-opening a:focus-visible { outline: var(--component-focus-width) solid currentColor; outline-offset: var(--component-focus-offset); }

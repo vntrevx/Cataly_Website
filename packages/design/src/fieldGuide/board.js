@@ -33,7 +33,7 @@ const round2 = n => Math.round(n * 100) / 100;
 
 /**
  * @param {{
- *   page: HTMLElement, stage: HTMLElement, world: HTMLElement, paper: HTMLElement, track: HTMLElement,
+ *   page: HTMLElement, stage: HTMLElement, world: HTMLElement, night: HTMLElement, paper: HTMLElement, track: HTMLElement,
  *   spreads: { el: HTMLElement, dwell: number, overview?: boolean, move?: string,
  *              ground: "dark" | "rose" | "paper", layers?: Record<string, HTMLElement | null> }[],
  *   paths: [number, number][][],
@@ -47,17 +47,40 @@ const round2 = n => Math.round(n * 100) / 100;
  *   gets the move under way (index of the stop it leaves) and its progress,
  *   or -1 at rest.
  */
-export function mountBoard({ page, stage, world, paper, track, spreads, paths, roundC, onDwell, onTravel, reduce }) {
+export function mountBoard({ page, stage, world, night: nightLayer, paper, track, spreads, paths, roundC, onDwell, onTravel, reduce }) {
   const abort = new AbortController();
   const { signal } = abort;
-  // Sheet art waits for the page's own load, so the opening art has the line to itself.
-  let artReady = document.readyState === "complete";
-  if (!artReady) addEventListener("load", () => { artReady = true; render(true); }, { signal, once: true });
   const sheets = spreads.filter(s => !s.overview);
+  sheets.forEach(s => { s.i = spreads.indexOf(s); });
   const last = spreads.length - 1;
   let W = 0, H = 0, Hs = 1, pos = [], segments = [], total = 0, overview = null;
   let tune = {}, paperFloor = .5, ground = "", reveal = -1, boardNight = -1;
-  let current = 0, target = 0, stamp = 0, frame = 0, lastKey = "", restingOn = "";
+  let current = 0, target = 0, stamp = 0, frame = 0, lastKey = "", restingOn = "", near = 0;
+
+  // A sheet's art is fetched by the board: the browser's own lazy loading
+  // never fires behind the stage's clip. A picture that is not in memory yet
+  // waits unseen and comes in once it is decoded (sheet.css), never as a pop
+  // in the middle of a move.
+  function requestArt(s) {
+    s.artRequested = true;
+    return Promise.all([...s.el.querySelectorAll('img[loading="lazy"]')].map(img => {
+      if (!img.complete) img.dataset.pending = "";
+      img.fetchPriority = "low"; img.loading = "eager";
+      const arrived = () => { delete img.dataset.pending; };
+      return img.decode().then(arrived, arrived);
+    }));
+  }
+  // Once the page itself has loaded (the opening art first), the rest follows
+  // in reading order, one picture at a time, so a sheet's art is there before
+  // the camera is and the closing overview finds every sheet whole. A visitor
+  // who asked to save data only gets the art of the sheets nearby.
+  function warmArt() {
+    if (signal.aborted || navigator.connection?.saveData) return;
+    const next = sheets.find(s => !s.artRequested);
+    if (next) requestArt(next).then(warmArt);
+  }
+  let artReady = document.readyState === "complete";
+  if (!artReady) addEventListener("load", () => { artReady = true; render(true); warmArt(); }, { signal, once: true });
   const probe = document.createElement("i");
   probe.style.cssText = "position:absolute;top:0;left:0;width:1px;height:100svh;visibility:hidden;pointer-events:none";
   track.append(probe);
@@ -88,7 +111,8 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
   // first sheet, opaque for the last, with a soft uneven front between them
   // (smooth noise, finer across the move so it runs in tongues). Sliding it
   // across the arriving sheet lets that sheet seep in from the side it comes
-  // from. One small image per direction and layout, scaled up by the mask.
+  // from. One small image per direction and layout, scaled up by the mask;
+  // the directions this layout's path takes are drawn ahead of the first move.
   let melts = {};
   function meltFront(axis, sign) {
     const key = axis + sign;
@@ -119,11 +143,25 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
     return (melts[key] = `url("${canvas.toDataURL()}")`);
   }
 
+  let frontsTimer = 0, laidOut = false;
+  function warmFronts() {
+    // A stage with no size yet (a hidden frame) has no front to draw; the
+    // layout that follows its first real size draws them.
+    if (!W || !H) return;
+    for (let k = 1; k < sheets.length; k++) {
+      const from = pos[sheets[k - 1].i], to = pos[sheets[k].i], step = [to[0] - from[0], to[1] - from[1]];
+      const axis = Math.abs(step[0]) >= Math.abs(step[1]) ? "x" : "y";
+      meltFront(axis, Math.sign(axis === "x" ? step[0] : step[1]) || 1);
+    }
+  }
+
   // A sheet's own pose during a move: its role ("from", "to" or none), the
-  // move's kind and progress. Rest leaves every inline style empty.
+  // move's kind and progress. Rest leaves every inline style empty. Only
+  // transforms and opacities change from one frame to the next, so a move is
+  // composited: nothing on a sheet is laid out or painted again while it runs.
   function dress(s, role, kind, u, e, bump, dx, dy, step) {
     const el = s.el, L = s.layers ?? {};
-    let sheet = "", mask = "", maskAt = "", layer = { head: "", states: "", bg: "" }, fade = "";
+    let sheet = "", face = "", front = "", layer = { head: "", states: "", bg: "" }, fade = "";
     const lift = MOVES[kind]?.lift ?? 0, drift = MOVES[kind]?.drift ?? 0;
     // Momentum: the leaving sheet's layers run ahead out of view and the
     // arriving sheet's come in from the same side, each at its own speed, so
@@ -143,35 +181,45 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
       sheet = `translate3d(${round2(step[0] * rest - dx * W * k * rest)}px, ${round2(step[1] * rest - dy * H * k * rest)}px, 0)`;
       if (role === "to") {
         const axis = Math.abs(step[0]) >= Math.abs(step[1]) ? "x" : "y", sign = (axis === "x" ? dx : dy) || 1, len = axis === "x" ? W : H;
-        const r = ease(clamp01((u - .12) / .76)), at = round2(-2 * len * (sign > 0 ? r : 1 - r));
+        const r = ease(clamp01((u - .12) / .76));
         if (r < 1) {
-          mask = meltFront(axis, sign);
-          maskAt = axis === "x" ? `${at}px 0px / ${3 * W}px ${H}px` : `0px ${at}px / ${W}px ${3 * H}px`;
+          // The front is the sheet's own mask, painted once for the move.
+          // The sheet becomes a window a third of its size shown three times
+          // as large, so its mask spans three sheets; the window slides along
+          // the move and the sheet's face slides back inside it by as much,
+          // staying where it lies.
+          const at = round2(-2 * len * (sign > 0 ? r : 1 - r));
+          front = axis + sign;
+          sheet += axis === "x" ? ` translate3d(${at}px, 0, 0) scale(3)` : ` translate3d(0, ${at}px, 0) scale(3)`;
+          face = axis === "x" ? `scale(${1 / 3}) translate3d(${-at}px, 0, 0)` : `scale(${1 / 3}) translate3d(0, ${-at}px, 0)`;
         }
       }
       // The front never runs through words: the leaving sheet's text has gone
       // before the verdict plays, the arriving sheet's comes once it is whole.
       fade = String(round2(role === "from" ? 1 - clamp01(u * 5) : clamp01((u - .84) * 6.25)));
     }
-    if (el.style.transform !== sheet) el.style.transform = sheet;
-    // The front image is set once per move; each frame only slides it.
-    if (s.mask !== mask) {
-      s.mask = mask;
-      Object.assign(el.style, { maskImage: mask, maskRepeat: mask && "no-repeat", maskPosition: "", maskSize: "" });
+    // The window and its mask are set up once per move; each frame only slides them.
+    if (s.front !== front) {
+      s.front = front;
+      Object.assign(el.style, {
+        width: `${front[0] === "y" ? W / 3 : W}px`, height: `${front[0] === "x" ? H / 3 : H}px`,
+        maskImage: front && meltFront(front[0], Number(front.slice(1))),
+      });
+      el.toggleAttribute("data-window", Boolean(front));
     }
-    if (s.maskAt !== maskAt) {
-      s.maskAt = maskAt;
-      const [where, size] = maskAt ? maskAt.split(" / ") : ["", ""];
-      Object.assign(el.style, { maskPosition: where, maskSize: size });
-    }
-    for (const name of ["head", "states", "bg"]) {
-      const node = L[name];
-      if (node && node.style.transform !== layer[name]) node.style.transform = layer[name];
-    }
+    s.face ??= el.querySelector(":scope > :is(.fg-screen, .screen)");
+    s.texts ??= [...el.querySelectorAll(".fg-head, .fg-states, .fg-ticks, .lane, .request")];
+    s.pose ??= {};
+    const put = (key, node, property, value) => {
+      if (!node || s.pose[key] === value) return;
+      s.pose[key] = value; node.style[property] = value;
+    };
+    put("sheet", el, "transform", sheet);
+    put("face", s.face, "transform", face);
+    for (const name of ["head", "states", "bg"]) put(name, L[name], "transform", layer[name]);
     // Text layers fade by opacity alone, which (unlike a transform) never
     // becomes the containing block of a whole-scene instrument.
-    s.texts ??= [...el.querySelectorAll(":scope .fg-head, :scope .fg-states, :scope .fg-ticks, :scope .lane, :scope .request")];
-    for (const node of s.texts) if (node.style.opacity !== fade) node.style.opacity = fade;
+    s.texts.forEach((node, n) => put(`text${n}`, node, "opacity", fade));
   }
 
   function layout() {
@@ -187,9 +235,14 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
     sheets.forEach((s, k) => { s.at = path[k]; });
     melts = {};
     pos = spreads.map(s => s.at ? [Math.round(s.at[0] * (W + gap)), Math.round(s.at[1] * (H + gap))] : null);
+    // A sheet's face keeps the sheet's size while the sheet itself is a melt's window (dress).
+    world.style.setProperty("--cv-w", `${W}px`);
+    world.style.setProperty("--cv-h", `${H}px`);
     sheets.forEach(s => {
-      const [x, y] = pos[spreads.indexOf(s)];
-      Object.assign(s.el.style, { left: `${x}px`, top: `${y}px`, width: `${W}px`, height: `${H}px` });
+      const [x, y] = pos[s.i];
+      Object.assign(s.el.style, { left: `${x}px`, top: `${y}px`, width: `${W}px`, height: `${H}px`, maskImage: "" });
+      s.front = "";
+      s.el.removeAttribute("data-window");
     });
     // The closing overview fits the whole board beside the invitation:
     // to the right on wide screens, above it on narrow ones.
@@ -224,7 +277,16 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
     // The scroll budget for tools and tests: [kind, stop id, start, length] in screens.
     track.dataset.segments = JSON.stringify(segments.map(g => [g.kind, spreads[g.i].el.id, +g.start.toFixed(3), g.len, g.kind === "travel" ? spreads[g.i + 1].move ?? "melt" : null]));
     lastKey = "";
+    // A resized window or a turned phone changes how long a screen of scroll
+    // is. The page keeps the camera's place on the board (the same stop, the
+    // same beat), not its offset in pixels, which would now be elsewhere.
+    if (laidOut && Math.abs(scrollY - current * Hs) > 1) { target = current; scrollTo({ top: current * Hs, behavior: "instant" }); }
+    laidOut = true;
     render(true);
+    // Off the frame that laid the board out: the fronts are small, but a
+    // phone should not draw one in the first frame of its first move.
+    clearTimeout(frontsTimer);
+    frontsTimer = setTimeout(warmFronts, 200);
   }
 
   const dwellTop = i => segments.find(g => g.kind === "dwell" && g.i === i).start * Hs;
@@ -240,6 +302,10 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
 
   function render(force = false) {
     const { a, b, u, f, dwell } = at(current);
+    // The sheets kept ready are the stop the camera last rested on and its
+    // neighbours. The set changes on arrival, while nothing moves, never in
+    // the first frame of a move.
+    if (dwell || near < a || near > b) near = dwell || u < .5 ? a : b;
     const still = reduce.matches;
     const e = still ? (u < .5 ? 0 : 1) : ease(u);
     const bump = still ? 0 : Math.sin(Math.PI * u);
@@ -272,19 +338,19 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
       // From the leaving sheet to the arriving one, in board pixels.
       const step = wide ? [0, 0] : [pos[b][0] - pos[a][0], pos[b][1] - pos[a][1]];
       sheets.forEach(s => {
-        const i = spreads.indexOf(s);
-        const far = !wide && Math.min(Math.abs(i - a), Math.abs(i - b)) > 2;
+        const i = s.i;
+        const far = !wide && Math.abs(i - near) > 1;
         s.el.toggleAttribute("data-far", far);
         // A sheet's art loads once the sheet can come into view and the page
-        // has loaded (the opening art first). The browser's own lazy loading
-        // never fires behind the stage's clip.
-        if (!far && artReady && !s.artRequested) {
-          s.artRequested = true;
-          for (const img of s.el.querySelectorAll('img[loading="lazy"]')) { img.fetchPriority = "low"; img.loading = "eager"; }
-        }
+        // has loaded (the opening art first).
+        if (!far && artReady && !s.artRequested) requestArt(s);
         // Far out (the overview) a bystander sheet is a thumbnail: art and title only.
         s.el.toggleAttribute("data-thumb", wide && i !== a);
         const role = kind === "rest" ? "" : i === a ? "from" : i === b ? "to" : "";
+        // Only a sheet the board shows around reads as a sheet (board.css):
+        // the two of a move, or every one at the overview.
+        const lies = wide ? "board" : role;
+        if (s.lies !== lies) { s.lies = lies; if (lies) s.el.dataset.lies = lies; else delete s.el.dataset.lies; }
         dress(s, role, kind, u, e, bump, dx, dy, step);
       });
       const travelling = kind !== "rest";
@@ -294,7 +360,9 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
       // between two dark sheets; it turns to paper only on the way out to the
       // closing overview (board.css reads --board-night).
       const night = a === last ? 0 : b === last ? round2(1 - clamp01((e - .4) / .45)) : 1;
-      if (night !== boardNight) { boardNight = night; stage.style.setProperty("--board-night", String(night)); }
+      // Set on the two elements that read it, never on the stage, where it
+      // would restyle every sheet on the board.
+      if (night !== boardNight) { boardNight = night; for (const el of [nightLayer, paper]) el.style.setProperty("--board-night", String(night)); }
       // The bar reads on the board while it shows, on the sheet at rest.
       const showsBoard = (travelling && dip > .08) || (spreads[u < .5 ? a : b].overview);
       const g = showsBoard ? (night > .5 ? "dark" : "paper") : spreads[u < .5 ? a : b].ground;
@@ -381,7 +449,8 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
     land(spreads[i].el.id, true, beat ? (Number(beat.dataset.k) + .5) / count : undefined);
   }, { signal });
   addEventListener("scroll", onScroll, { passive: true, signal });
-  const resize = new ResizeObserver(layout);
+  // The observer also reports the size the board was just laid out for.
+  const resize = new ResizeObserver(() => { if (stage.clientWidth !== W || stage.clientHeight !== H) layout(); });
   resize.observe(stage);
   reduce.addEventListener("change", () => render(true), { signal });
 
@@ -391,11 +460,12 @@ export function mountBoard({ page, stage, world, paper, track, spreads, paths, r
   stage.toggleAttribute("data-settled", true);
   // The camera is placed: a server-rendered first frame hands over (board.css).
   stage.toggleAttribute("data-board", true);
+  if (artReady) warmArt();
 
   return {
     land,
     destroy() {
-      abort.abort(); resize.disconnect(); cancelAnimationFrame(frame);
+      abort.abort(); resize.disconnect(); cancelAnimationFrame(frame); clearTimeout(frontsTimer);
       probe.remove(); world.inert = false; stage.removeAttribute("data-board");
     },
   };

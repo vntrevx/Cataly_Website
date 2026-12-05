@@ -27,7 +27,11 @@
   font: var(--type-small-weight) var(--type-small-size) / 1 var(--type-small-family);
   transition: background-color var(--motion-duration-quick) var(--motion-easing-productive-standard), border-color var(--motion-duration-quick), color var(--motion-duration-quick);
 }
-.fg-key:hover { border-color: var(--scene-fg); }
+/* A pointer hovers; a finger presses. On touch a hover would stay on the
+   control after the tap and read as a state, so the same answer shows only
+   while the control is pressed. */
+@media (hover: hover) { .fg-key:hover { border-color: var(--scene-fg); } }
+.fg-key:active { border-color: var(--scene-fg); }
 :is(input:checked + .fg-key, .fg-key:has(input:checked), .fg-key[aria-pressed="true"], .fg-key[aria-checked="true"]) { background: var(--scene-accent); border-color: var(--scene-accent); color: var(--scene-on-accent); }
 :is(.fg-key:has(input:focus-visible)) { outline: var(--component-focus-width) solid var(--scene-accent); outline-offset: var(--component-focus-offset); }
 
@@ -40,9 +44,11 @@
   font: var(--type-small-weight) var(--type-small-size) / 1 var(--type-small-family);
   transition: background-color var(--motion-duration-quick) var(--motion-easing-productive-standard), color var(--motion-duration-quick);
 }
-.fg-button:hover { background: var(--scene-accent); color: var(--scene-on-accent); }
+@media (hover: hover) { .fg-button:hover { background: var(--scene-accent); color: var(--scene-on-accent); } }
+.fg-button:active { background: var(--scene-accent); color: var(--scene-on-accent); }
 .fg-button--quiet { background: transparent; color: var(--scene-fg); box-shadow: inset 0 0 0 var(--component-line) var(--scene-line); }
-.fg-button--quiet:hover { background: var(--scene-surface-strong); color: var(--scene-fg); }
+@media (hover: hover) { .fg-button--quiet:hover { background: var(--scene-surface-strong); color: var(--scene-fg); } }
+.fg-button--quiet:active { background: var(--scene-surface-strong); color: var(--scene-fg); }
 .fg-button[aria-disabled="true"], .fg-button:disabled { opacity: .45; pointer-events: none; }
 
 /* Status: a state in words, coloured only by its meaning. */

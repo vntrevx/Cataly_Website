@@ -129,6 +129,102 @@
    "purpose": "operations chapter, window view, no hands",
    "origin": "Generated individually with generate_image using cataly-opening.webp as the input reference, same single outfit as the other scenes; original export kept in the run folder (audit-20261201/gen-ops.png).",
    "sha256": "2dbcbaca262a413bd9393ba02d906f4f563852afdb6c902ee1d84213b78fbed2"
+  },
+  {
+   "file": "scene-approval-840.webp",
+   "origin": "Resized from scene-approval.webp to 840x560 (Lanczos, WebP quality 82)",
+   "sha256": "e712c5329505ddab7687e0535e88a0a4f0a5007af760cf02fb0f8a6477bc743d",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-approval-1200.webp",
+   "origin": "Resized from scene-approval.webp to 1200x800 (Lanczos, WebP quality 82)",
+   "sha256": "11b844ba7a603192d1194e53b26b34a44687d057fb087bd820a7880929eea2cb",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-channels-840.webp",
+   "origin": "Resized from scene-channels.webp to 840x560 (Lanczos, WebP quality 82)",
+   "sha256": "ec632824166b2e6fdf16aebbb741f6f57a96dbe89cec6fa0becc82ff1119dfdd",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-channels-1200.webp",
+   "origin": "Resized from scene-channels.webp to 1200x800 (Lanczos, WebP quality 82)",
+   "sha256": "b1ae552d7c9d2b13bb62eeb573f139eaebf7dfcbfcbdce2a95c546d9e1c98b1d",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-environment-840.webp",
+   "origin": "Resized from scene-environment.webp to 840x560 (Lanczos, WebP quality 82)",
+   "sha256": "69fd037dcc866bdc7f2cd0d059ee68e608d8bb0dfcc8e99ce6707f4d35141770",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-environment-1200.webp",
+   "origin": "Resized from scene-environment.webp to 1200x800 (Lanczos, WebP quality 82)",
+   "sha256": "17ade2f72e43b8b6171ac0a1b212b75f82ee04af63b94e335d5733818b681fce",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-evidence-840.webp",
+   "origin": "Resized from scene-evidence.webp to 840x560 (Lanczos, WebP quality 82)",
+   "sha256": "26e0737d3e6634c45fad2600cac403b637ae4252f6cef233c30a4ce1d0a49ea6",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-evidence-1200.webp",
+   "origin": "Resized from scene-evidence.webp to 1200x800 (Lanczos, WebP quality 82)",
+   "sha256": "f61ab7d795f7b01687e4c0b3d5388d9fe6c06615a6bec45fce32f621077a5c34",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-install-840.webp",
+   "origin": "Resized from scene-install.webp to 840x560 (Lanczos, WebP quality 82)",
+   "sha256": "fafc331f169a2893125fe956493e7ecc51e0b1d76f1e637ee9a25724f1e31950",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-install-1200.webp",
+   "origin": "Resized from scene-install.webp to 1200x800 (Lanczos, WebP quality 82)",
+   "sha256": "85082798d6dbf7c39c56fa90c9c50892a3d89ee8a0019938959fe2c1a6702d77",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-lanes-840.webp",
+   "origin": "Resized from scene-lanes.webp to 840x560 (Lanczos, WebP quality 82)",
+   "sha256": "bda2c4722c36986c3ddea0fd21fffe5d238b215a9bb045101993e7e130693984",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-lanes-1200.webp",
+   "origin": "Resized from scene-lanes.webp to 1200x800 (Lanczos, WebP quality 82)",
+   "sha256": "404614c050ffe9ad220428d48e31a2eaed68734dd7365fc1e27c7f70c19572a5",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-ops-840.webp",
+   "origin": "Resized from scene-ops.webp to 840x560 (Lanczos, WebP quality 82)",
+   "sha256": "3f7141fe24642ee50e4c0deee03a0b7b4a6d56e82701fa4667bb722b1d09624d",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-ops-1200.webp",
+   "origin": "Resized from scene-ops.webp to 1200x800 (Lanczos, WebP quality 82)",
+   "sha256": "23729c7ad1f030312a3c4180779c9ef8395df7d0cf39aa99c2bf2c3260b9579a",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-request-840.webp",
+   "origin": "Resized from scene-request.webp to 840x560 (Lanczos, WebP quality 82)",
+   "sha256": "127f9e61ad14e2fd92e94ac64eca2ca1d4aa22c6208ffd81b72e47a8db334973",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
+  },
+  {
+   "file": "scene-request-1200.webp",
+   "origin": "Resized from scene-request.webp to 1200x800 (Lanczos, WebP quality 82)",
+   "sha256": "c780a2ee5c0d2a8f861463d9bf7a3f59830042e9b20c0ebb3b3481f6af86d3fe",
+   "purpose": "Smaller source for the chapter art on phones and small laptops (srcset, src/fieldGuide/art.js)."
   }
  ]
 }

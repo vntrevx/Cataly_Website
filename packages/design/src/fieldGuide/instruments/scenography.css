@@ -51,7 +51,7 @@
 /* A choice in an instrument pushes the camera in a little on its scene. The
    picture keeps its edges: hard cuts across it read as a broken image. */
 @media (prefers-reduced-motion: no-preference) {
-  .fg-bg > .fg-portrait { scale: calc(1 + var(--shot) * .08); transform-origin: center top; transition: scale var(--motion-duration-long) var(--motion-easing-expressive-entrance); }
+  .fg-bg > .fg-portrait { scale: calc(1 + var(--shot) * .08); transform-origin: center top; transition: scale var(--motion-duration-long) var(--motion-easing-expressive-entrance), opacity var(--motion-duration-long) var(--motion-easing-productive-entrance); }
 }
 /* Phones: the scene is only the band, so a whole-scene instrument's controls
    follow the title in the column like every other sheet's, its caption right

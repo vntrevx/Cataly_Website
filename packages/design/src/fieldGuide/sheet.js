@@ -4,11 +4,13 @@ import * as signal from "./instruments/signal.js";
 import * as objects from "./instruments/objects.js";
 import * as operations from "./instruments/operations.js";
 import { mountControl, connectLogTransition } from "./instruments/control.js";
+import { sceneSource } from "./art.js";
 
 const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// Lazy until the board camera nears the sheet (board.js), so the opening art goes first.
-const portrait = c => `<img class="fg-portrait" src="${c.art}" alt="" width="1536" height="1024" loading="lazy" decoding="async">`;
+// Lazy until the board asks for it (board.js), so the opening art goes first;
+// the picture's width follows the screen (art.js).
+const portrait = c => `<img class="fg-portrait" ${sceneSource(c.art)} alt="" width="1536" height="1024" loading="lazy" decoding="async">`;
 // The lane split uses four pieces of one exposure: moving them opens real
 // gaps in the picture, not in a diagram laid over it.
 const exposure = c => c.id === "lanes" ? `<div class="exposure">${[0, 1, 2, 3].map(n => `<div class="negative" style="--n:${n}">${portrait(c)}</div>`).join("")}</div>` : "";

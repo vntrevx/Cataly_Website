@@ -2,14 +2,7 @@
 // first, then one example request followed from the room to the proof. Each
 // chapter keeps one hands-on instrument; a second beat appears only where the
 // same example needs one more step. Instruments own their markup (`art`).
-import sceneInstall from "../assets/scene-install.webp?url";
-import sceneRequest from "../assets/scene-request.webp?url";
-import sceneChannels from "../assets/scene-channels.webp?url";
-import sceneLanes from "../assets/scene-lanes.webp?url";
-import sceneEvidence from "../assets/scene-evidence.webp?url";
-import sceneApproval from "../assets/scene-approval.webp?url";
-import sceneOps from "../assets/scene-ops.webp?url";
-import sceneEnvironment from "../assets/scene-environment.webp?url";
+import { scenes } from "./art.js";
 import * as setup from "./instruments/setup.js";
 import * as signal from "./instruments/signal.js";
 import * as objects from "./instruments/objects.js";
@@ -25,14 +18,14 @@ export const docs = {
 
 /**
  * @typedef {{ h: string, p: string, art: string }} Beat
- * @typedef {{ id: string, title: string, art: string, theme: string, col: "left" | "right",
+ * @typedef {{ id: string, title: string, art: import("./art.js").Art, theme: string, col: "left" | "right",
  *   whole?: boolean, states: Beat[] }} Chapter
  */
 
 /** @type {Chapter[]} */
 export const chapters = [
   {
-    id: "get-started", title: "Get started.", art: sceneInstall, theme: "dusk", col: "left",
+    id: "get-started", title: "Get started.", art: scenes.install, theme: "dusk", col: "left",
     states: [
       {
         h: "Pick one install, then run setup",
@@ -47,7 +40,7 @@ export const chapters = [
     ],
   },
   {
-    id: "example", title: "Give it an outcome, not a script.", art: sceneRequest, theme: "ink", col: "left",
+    id: "example", title: "Give it an outcome, not a script.", art: scenes.request, theme: "ink", col: "left",
     states: [
       {
         h: "A goal, in your own words",
@@ -62,7 +55,7 @@ export const chapters = [
     ],
   },
   {
-    id: "channels", title: "Write in a room. The lead picks it up.", art: sceneChannels, theme: "wine", col: "left",
+    id: "channels", title: "Write in a room. The lead picks it up.", art: scenes.channels, theme: "wine", col: "left",
     states: [
       {
         h: "A request arrives",
@@ -72,7 +65,7 @@ export const chapters = [
     ],
   },
   {
-    id: "lanes", title: "Big work gets its own lane.", art: sceneLanes, theme: "dusk", col: "left", whole: true,
+    id: "lanes", title: "Big work gets its own lane.", art: scenes.lanes, theme: "dusk", col: "left", whole: true,
     states: [
       {
         h: "A lane is a session with a job",
@@ -82,7 +75,7 @@ export const chapters = [
     ],
   },
   {
-    id: "proof", title: "Done is checked, not claimed.", art: sceneEvidence, theme: "rose", col: "right", whole: true,
+    id: "proof", title: "Done is checked, not claimed.", art: scenes.evidence, theme: "rose", col: "right", whole: true,
     states: [
       {
         h: "A lane saying it is done is not proof",
@@ -92,7 +85,7 @@ export const chapters = [
     ],
   },
   {
-    id: "control", title: "You stay in control.", art: sceneApproval, theme: "ink", col: "left",
+    id: "control", title: "You stay in control.", art: scenes.approval, theme: "ink", col: "left",
     states: [
       {
         h: "Permission is not proof",
@@ -102,7 +95,7 @@ export const chapters = [
     ],
   },
   {
-    id: "ops", title: "One quiet room for status.", art: sceneOps, theme: "wine", col: "right",
+    id: "ops", title: "One quiet room for status.", art: scenes.ops, theme: "wine", col: "right",
     states: [
       {
         h: "Only post what changed",
@@ -112,7 +105,7 @@ export const chapters = [
     ],
   },
   {
-    id: "workers", title: "More machines, one hub.", art: sceneEnvironment, theme: "dusk", col: "left",
+    id: "workers", title: "More machines, one hub.", art: scenes.environment, theme: "dusk", col: "left",
     states: [
       {
         h: "Other machines become workers",
