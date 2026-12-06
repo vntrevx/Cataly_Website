@@ -67,11 +67,17 @@ export function mountFieldGuide(page) {
   const stopInstruments = mountInstruments(page);
   const sheets = beats(guide);
   const layers = (el, head, states, bg) => ({ head: el.querySelector(head), states: states && el.querySelector(states), bg: el.querySelector(bg) });
+  // How much scroll each stop takes, in screens. The opening plays over
+  // `play` (each half of it the original 160svh) and then holds the lane and
+  // its install action for `hold`. A chapter rests a little, and a little
+  // more for each beat: long enough to stop on, short enough that the next
+  // pull of the wheel changes the screen.
+  const play = 2.56, hold = .35;
   // Where each sheet lies and how it arrives come from the path the board picks.
   const spreads = [
-    { el: opening, dwell: 3.2, ground: "dark", layers: layers(opening, ".lane", ".request", ".portrait") },
+    { el: opening, dwell: play + hold, ground: "dark", layers: layers(opening, ".lane", ".request", ".portrait") },
     ...sheets.map(s => ({
-      el: s.el, dwell: .35 + s.count * .75,
+      el: s.el, dwell: .2 + s.count * .4, rest: true,
       ground: s.el.dataset.theme === "rose" ? "rose" : "dark",
       // Whole-scene sheets lift their title and art only (see board.css).
       layers: layers(s.el, ".fg-head", s.el.hasAttribute("data-whole") ? null : ".fg-states", ".fg-bg"),
@@ -87,9 +93,9 @@ export function mountFieldGuide(page) {
     spreads, paths, roundC,
     reduce: matchMedia("(prefers-reduced-motion: reduce)"),
     onDwell(i, f) {
-      // The opening plays through 80% of its dwell, then holds the lane and
-      // its install action before the camera moves on.
-      if (i === 0) { opening.progress = Math.min(1, f / .8); return; }
+      // The opening plays through its dwell, then holds the lane and its
+      // install action before the camera moves on.
+      if (i === 0) { opening.progress = Math.min(1, f * (play + hold) / play); return; }
       const sheet = sheets[i - 1];
       if (sheet) sheet.set(Math.floor(f * sheet.count));
     },

@@ -39,6 +39,7 @@
   --component-board-perspective: 1500px;
   --component-board-pull: .42;
   --component-board-pull-narrow: .3;
+  --component-board-rest-screen: 900;
   --component-board-smoothing: 95;
   --component-board-tile: 96px 92px;
   --component-board-tilt: 10;

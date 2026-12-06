@@ -90,7 +90,7 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
     const n = name => parseFloat(css.getPropertyValue(`--component-board-${name}`));
     const [tx, ty] = css.getPropertyValue("--component-board-tile").trim().split(/\s+/).map(parseFloat);
     tune = {
-      gap: n("gap"), travel: n("travel"), pull: n("pull"), pullNarrow: n("pull-narrow"),
+      gap: n("gap"), travel: n("travel"), restScreen: n("rest-screen"), pull: n("pull"), pullNarrow: n("pull-narrow"),
       tilt: n("tilt"), tiltNarrow: n("tilt-narrow"), smoothing: n("smoothing"),
       lift: { head: n("lift-head"), states: n("lift-states"), bg: n("lift-art") },
       meltFeather: n("melt-feather"), meltDrift: n("melt-drift"),
@@ -268,9 +268,18 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
     paper.style.width = `${Math.ceil(W / paperFloor) + tune.tile[0] * 2}px`;
     paper.style.height = `${Math.ceil(H / paperFloor) + tune.tile[1] * 2}px`;
     // Scroll budget in small-viewport screens: a dwell per stop, a move between.
+    // A rest is felt in wheel notches and finger travel, which do not grow
+    // with the screen: on a tall screen it is no longer than on one
+    // `restScreen` px high.
+    const calm = Math.min(1, tune.restScreen / Hs);
+    // The camera's place before this layout: which stretch of the budget it
+    // is in and how far through it. The stretches may change length here.
+    const found = segments.findIndex(s => current < s.start + s.len), stretch = found < 0 ? segments.length - 1 : found;
+    const through = laidOut ? Math.min(1, (current - segments[stretch].start) / segments[stretch].len) : 0;
     segments = []; total = 0;
     spreads.forEach((sp, i) => {
-      segments.push({ kind: "dwell", i, start: total, len: sp.dwell }); total += sp.dwell;
+      const len = sp.rest ? +(sp.dwell * calm).toFixed(3) : sp.dwell;
+      segments.push({ kind: "dwell", i, start: total, len }); total += len;
       if (i < last) { segments.push({ kind: "travel", i, start: total, len: tune.travel }); total += tune.travel; }
     });
     track.style.height = `calc(${(total + 1).toFixed(3)} * 100svh)`;
@@ -280,7 +289,10 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
     // A resized window or a turned phone changes how long a screen of scroll
     // is. The page keeps the camera's place on the board (the same stop, the
     // same beat), not its offset in pixels, which would now be elsewhere.
-    if (laidOut && Math.abs(scrollY - current * Hs) > 1) { target = current; scrollTo({ top: current * Hs, behavior: "instant" }); }
+    if (laidOut) {
+      current = target = segments[stretch].start + through * segments[stretch].len;
+      if (Math.abs(scrollY - current * Hs) > 1) scrollTo({ top: current * Hs, behavior: "instant" });
+    }
     laidOut = true;
     render(true);
     // Off the frame that laid the board out: the fronts are small, but a
@@ -449,8 +461,13 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
     land(spreads[i].el.id, true, beat ? (Number(beat.dataset.k) + .5) / count : undefined);
   }, { signal });
   addEventListener("scroll", onScroll, { passive: true, signal });
-  // The observer also reports the size the board was just laid out for.
-  const resize = new ResizeObserver(() => { if (stage.clientWidth !== W || stage.clientHeight !== H) layout(); });
+  // The observer also reports the size the board was just laid out for. The
+  // window's own resize comes first, ahead of the scroll event of a page
+  // that became shorter than the reader's offset: the camera must not take
+  // that clamped offset for a place to go to.
+  const fit = () => { if (stage.clientWidth !== W || stage.clientHeight !== H) layout(); };
+  addEventListener("resize", fit, { signal });
+  const resize = new ResizeObserver(fit);
   resize.observe(stage);
   reduce.addEventListener("change", () => render(true), { signal });
 

@@ -683,6 +683,12 @@
       "css": "--component-board-pull-narrow"
     },
     {
+      "path": "components.boardRestScreen",
+      "value": "900",
+      "resolved": "900",
+      "css": "--component-board-rest-screen"
+    },
+    {
       "path": "components.boardSmoothing",
       "value": "95",
       "resolved": "95",
