@@ -34,20 +34,25 @@ const round2 = n => Math.round(n * 100) / 100;
 /**
  * @param {{
  *   page: HTMLElement, stage: HTMLElement, world: HTMLElement, night: HTMLElement, paper: HTMLElement, track: HTMLElement,
- *   spreads: { el: HTMLElement, dwell: number, overview?: boolean, move?: string,
+ *   spreads: { el: HTMLElement, dwell?: number, beats: number, overview?: boolean, move?: string,
  *              ground: "dark" | "rose" | "paper", layers?: Record<string, HTMLElement | null> }[],
  *   paths: [number, number][][],
  *   roundC: number,
- *   onDwell: (index: number, fraction: number) => void,
+ *   onDwell: (index: number, fraction: number, screens: number) => void,
  *   onTravel: (index: number, u: number, still: boolean) => void,
  *   reduce: MediaQueryList,
+ *   touch: MediaQueryList,
  * }} options `paths` lays the sheets (every spread but the overview, in
  *   order); the board takes the path whose whole shape, at this screen's
  *   sheet size, comes closest to `roundC` (width over height). `onTravel`
  *   gets the move under way (index of the stop it leaves) and its progress,
- *   or -1 at rest.
+ *   or -1 at rest. A stop takes `dwell` screens of scroll (the board's rest
+ *   when left out) and a beat's rest for each of its `beats`; `onDwell` gets
+ *   how far through that the camera is and how many screens it is. The rests
+ *   and the moves are longer where `touch` matches: a finger's flick carries
+ *   further than a pull of a wheel.
  */
-export function mountBoard({ page, stage, world, night: nightLayer, paper, track, spreads, paths, roundC, onDwell, onTravel, reduce }) {
+export function mountBoard({ page, stage, world, night: nightLayer, paper, track, spreads, paths, roundC, onDwell, onTravel, reduce, touch }) {
   const abort = new AbortController();
   const { signal } = abort;
   const sheets = spreads.filter(s => !s.overview);
@@ -88,9 +93,11 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
   function readTune() {
     const css = getComputedStyle(stage);
     const n = name => parseFloat(css.getPropertyValue(`--component-board-${name}`));
+    const input = touch.matches ? "-touch" : "";
     const [tx, ty] = css.getPropertyValue("--component-board-tile").trim().split(/\s+/).map(parseFloat);
     tune = {
-      gap: n("gap"), travel: n("travel"), restScreen: n("rest-screen"), pull: n("pull"), pullNarrow: n("pull-narrow"),
+      gap: n("gap"), travel: n(`travel${input}`), rest: n(`rest${input}`), restBeat: n(`rest-beat${input}`), scrollScreen: n("scroll-screen"),
+      pull: n("pull"), pullNarrow: n("pull-narrow"),
       tilt: n("tilt"), tiltNarrow: n("tilt-narrow"), smoothing: n("smoothing"),
       lift: { head: n("lift-head"), states: n("lift-states"), bg: n("lift-art") },
       meltFeather: n("melt-feather"), meltDrift: n("melt-drift"),
@@ -225,7 +232,11 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
   function layout() {
     readTune();
     paintPaper();
-    W = stage.clientWidth; H = stage.clientHeight; Hs = probe.offsetHeight || H;
+    W = stage.clientWidth; H = stage.clientHeight;
+    // A screen of the scroll budget, in pixels. Scroll is felt in wheel
+    // notches and finger travel, which do not grow with the screen: on a
+    // tall screen the budget is no longer than on one `scrollScreen` px high.
+    Hs = Math.min(probe.offsetHeight || H, tune.scrollScreen);
     const gap = Math.round(Math.min(W, H) * tune.gap);
     // The same letter keeps its round shape whether the sheets are landscape
     // or a phone's portrait: take the path closest to roundC at this size.
@@ -267,23 +278,20 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
     paperFloor = 1 - Math.max(tune.pull, tune.pullNarrow);
     paper.style.width = `${Math.ceil(W / paperFloor) + tune.tile[0] * 2}px`;
     paper.style.height = `${Math.ceil(H / paperFloor) + tune.tile[1] * 2}px`;
-    // Scroll budget in small-viewport screens: a dwell per stop, a move between.
-    // A rest is felt in wheel notches and finger travel, which do not grow
-    // with the screen: on a tall screen it is no longer than on one
-    // `restScreen` px high.
-    const calm = Math.min(1, tune.restScreen / Hs);
     // The camera's place before this layout: which stretch of the budget it
     // is in and how far through it. The stretches may change length here.
     const found = segments.findIndex(s => current < s.start + s.len), stretch = found < 0 ? segments.length - 1 : found;
     const through = laidOut ? Math.min(1, (current - segments[stretch].start) / segments[stretch].len) : 0;
+    // Scroll budget in screens: a dwell per stop, a move between.
     segments = []; total = 0;
     spreads.forEach((sp, i) => {
-      const len = sp.rest ? +(sp.dwell * calm).toFixed(3) : sp.dwell;
+      const len = +((sp.dwell ?? tune.rest) + sp.beats * tune.restBeat).toFixed(3);
       segments.push({ kind: "dwell", i, start: total, len }); total += len;
       if (i < last) { segments.push({ kind: "travel", i, start: total, len: tune.travel }); total += tune.travel; }
     });
-    track.style.height = `calc(${(total + 1).toFixed(3)} * 100svh)`;
-    // The scroll budget for tools and tests: [kind, stop id, start, length] in screens.
+    track.style.height = `calc(${(total * Hs).toFixed(1)}px + 100svh)`;
+    // The scroll budget for tools and tests: [kind, stop id, start, length] in screens of `unit` px.
+    track.dataset.unit = String(Hs);
     track.dataset.segments = JSON.stringify(segments.map(g => [g.kind, spreads[g.i].el.id, +g.start.toFixed(3), g.len, g.kind === "travel" ? spreads[g.i + 1].move ?? "melt" : null]));
     lastKey = "";
     // A resized window or a turned phone changes how long a screen of scroll
@@ -301,7 +309,8 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
     frontsTimer = setTimeout(warmFronts, 200);
   }
 
-  const dwellTop = i => segments.find(g => g.kind === "dwell" && g.i === i).start * Hs;
+  const dwellOf = i => segments.find(g => g.kind === "dwell" && g.i === i);
+  const dwellTop = i => dwellOf(i).start * Hs;
   const at = p => {
     const g = segments.find(s => p < s.start + s.len) ?? segments[segments.length - 1];
     const f = Math.min(1, Math.max(0, (p - g.start) / g.len));
@@ -396,8 +405,8 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
     if (world.inert === resting) world.inert = !resting;
     // A move holds the departing stop at its end and the arriving one at its
     // start, including the instant the move begins (u = 0).
-    if (dwell) onDwell(a, f);
-    else { onDwell(a, 1); onDwell(b, 0); }
+    if (dwell) onDwell(a, f, dwellOf(a).len);
+    else { onDwell(a, 1, dwellOf(a).len); onDwell(b, 0, dwellOf(b).len); }
     onTravel(dwell ? -1 : a, u, still);
   }
 
@@ -470,6 +479,7 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
   const resize = new ResizeObserver(fit);
   resize.observe(stage);
   reduce.addEventListener("change", () => render(true), { signal });
+  touch.addEventListener("change", layout, { signal });
 
   layout();
   if (location.hash) land(decodeURIComponent(location.hash.slice(1)), true);

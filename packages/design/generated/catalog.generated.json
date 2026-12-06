@@ -683,10 +683,34 @@
       "css": "--component-board-pull-narrow"
     },
     {
-      "path": "components.boardRestScreen",
+      "path": "components.boardRest",
+      "value": ".15",
+      "resolved": ".15",
+      "css": "--component-board-rest"
+    },
+    {
+      "path": "components.boardRestBeat",
+      "value": ".3",
+      "resolved": ".3",
+      "css": "--component-board-rest-beat"
+    },
+    {
+      "path": "components.boardRestBeatTouch",
+      "value": ".75",
+      "resolved": ".75",
+      "css": "--component-board-rest-beat-touch"
+    },
+    {
+      "path": "components.boardRestTouch",
+      "value": ".35",
+      "resolved": ".35",
+      "css": "--component-board-rest-touch"
+    },
+    {
+      "path": "components.boardScrollScreen",
       "value": "900",
       "resolved": "900",
-      "css": "--component-board-rest-screen"
+      "css": "--component-board-scroll-screen"
     },
     {
       "path": "components.boardSmoothing",
@@ -714,9 +738,15 @@
     },
     {
       "path": "components.boardTravel",
+      "value": "1.1",
+      "resolved": "1.1",
+      "css": "--component-board-travel"
+    },
+    {
+      "path": "components.boardTravelTouch",
       "value": "1.6",
       "resolved": "1.6",
-      "css": "--component-board-travel"
+      "css": "--component-board-travel-touch"
     },
     {
       "path": "components.boardVeil",

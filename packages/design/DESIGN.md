@@ -122,8 +122,13 @@ components:
   boardTile: "96px 92px"
   boardPerspective: "1500px"
   boardGap: ".05"
-  boardTravel: "1.6"
-  boardRestScreen: "900"
+  boardTravel: "1.1"
+  boardTravelTouch: "1.6"
+  boardRest: ".15"
+  boardRestBeat: ".3"
+  boardRestTouch: ".35"
+  boardRestBeatTouch: ".75"
+  boardScrollScreen: "900"
   boardMeltFeather: ".2"
   boardMeltDrift: ".06"
   boardVeil: ".74"
@@ -206,7 +211,7 @@ One signature: the board camera. Every move between chapters is a melt (owner, 2
 
 A move is compositor work. From one frame to the next only transforms and opacities change: the melt's front is the arriving sheet's own mask, painted once and slid with the sheet as a window; the opening portrait is laid out where it rests and posed by transform in between; the board's night is a layer that thins out. Nothing on a sheet at rest needs an offscreen pass (no group opacity, no mask); an effect that is away is hidden, not transparent. A resized window or a turned phone keeps the camera's place on the board (the same stop and beat), not its offset in pixels.
 
-Scroll is felt in wheel notches and finger travel, so no stretch of it leaves the screen unchanged for long (owner, 2026-12-06: "한번 스크롤 했을때 화면이 안바뀌어가지고 이게 불편", "너무 예민하면 안될꺼같기도 … 중간값"). Every notch of a move changes the screen. A chapter at rest holds for .2 of a screen and .4 more for each beat (src/fieldGuide/fieldGuide.js): long enough to stop on, short enough that the next pull of the wheel moves on. On a screen taller than `boardRestScreen` px a rest is no longer in pixels than it is there. The opening holds its lane for .35 of a screen.
+Scroll is felt in wheel notches and finger travel, so the scroll budget is set by input, not by one number for all (owner, 2026-12-06: "한번 스크롤 했을때 화면이 안바뀌어가지고 이게 불편"; then "PC 는 조금 더 내려야 내려가는데 자연스럽게 안넘어가지는 느낌", "모바일은 너무 빨리 넘어가져"). A pull of a wheel is a few notches of 100 px; a finger's flick carries a screen or two. With a mouse a move is `boardTravel` screens and a chapter rests `boardRest` plus `boardRestBeat` for each beat: about ten notches to cross, about four to leave a rest. Where the pointer is coarse (`boardTravelTouch`, `boardRestTouch`, `boardRestBeatTouch`) both are longer, so a flick lands on a chapter and does not run past it. The opening plays over 2.56 screens and holds its lane for one beat's rest. A screen of this budget is the small viewport's height and never more than `boardScrollScreen` px: a taller screen does not ask for more notches.
 
 ## Imagery
 The approved opening portrait and the single-outfit scene set (`src/assets/scene-*.webp`, provenance in `assets.json`). Art is never text background behind instruments without a scrim, and never cut by a shape: a choice in an instrument may push the camera in slightly on wide screens, nothing more. On phones art is never cropped: a chapter's band shows the whole picture, full width when the screen has the height, otherwise smaller and centred with its sides fading into the ground, and without push-in; the opening starts on the whole portrait as a full-width plate. No KPR media ships.
