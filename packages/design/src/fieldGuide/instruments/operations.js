@@ -101,7 +101,11 @@ function mountWatch(root, el, signal) {
     turn(sent = looks.findIndex(([at]) => at === minute));
     stop = play(k => show(k === 1 ? minute : clamp01(way(settle(k)) / END) * END, way(Math.min(1, settle(k)))), 460, signal, rest);
   }
-  dial.addEventListener('input', () => go(dial.valueAsNumber), {signal});
+  for (const type of ['input', 'click']) dial.addEventListener(type, () => go(dial.valueAsNumber), {signal});
+  // A key against either end of the range does not fire input.
+  dial.addEventListener('keydown', e => {
+    if (['Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)) take();
+  }, {signal});
   button.addEventListener('click', () => {
     if (el.hasAttribute('data-playing')) { halt(); return; }
     take(); halt();
@@ -217,7 +221,10 @@ function mountBay(el, signal) {
     output.textContent = describe(route);
     if (runs(route)) onward(el);
   }
-  el.addEventListener('change', e => { take(); act(routeTo(route, e.target.value)); glide(route.target); }, {signal});
+  for (const type of ['click', 'change']) el.addEventListener(type, e => {
+    if (type === 'click' && (!route.target || e.target.value !== route.target)) return;
+    take(); act(routeTo(route, e.target.value)); glide(route.target);
+  }, {signal});
   power.addEventListener('click', () => { take(); act(switchRemote(route)); glide(route.target); }, {signal});
 
   // Take the plug to a machine. Near a socket it is drawn in; let go anywhere

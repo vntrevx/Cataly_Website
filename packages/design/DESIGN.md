@@ -91,6 +91,12 @@ typography:
     weight: 500
     height: 1
     tracking: "-.03em"
+  displayShort:
+    size: "min(var(--type-display-size), 30svh)"
+  titleShort:
+    size: "min(var(--type-title-size), 7svh)"
+  verb:
+    size: "clamp(1.5rem, 9svh, var(--type-lead-size))"
 spacing:
   xs: ".25rem"
   sm: ".5rem"
@@ -164,6 +170,11 @@ components:
   openingWeight: 700
   introRuntime: "2200ms"
   introWord: "clamp(4rem, 19vw, 27rem)"
+  introWordShortRoom: "93svh"
+  introWordPlainRoom: "calc(100svh - 2.5rem)"
+  introWordPlainMin: "4rem"
+  introWordPlainMax: "14vw"
+  introWordPlainHeight: 1.18
   introStroke: "2px"
   introSkipSize: ".875rem"
 motion:

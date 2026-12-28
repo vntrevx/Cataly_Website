@@ -15,9 +15,9 @@ export const says = about => `<span class="cti-says"><span data-on>${about}</spa
 
 export const art = {
   example: `<form class="cti cti-brief fg-paper" data-instrument="example">
-    ${lines.map(([label, , text], i) => `<div class="cti-line">${text
-      ? `<span class="fg-label">${label}</span><p>${text}</p>`
-      : `<label class="fg-label" for="cti-goal">${label}</label><textarea id="cti-goal" name="goal" rows="1" required maxlength="80" autocomplete="off" enterkeyhint="done" aria-describedby="cti-note-${i}">${defaultGoal}</textarea>`}</div>`).join('')}
+    ${lines.map(([label, , text], i) => text
+      ? `<button type="button" class="cti-line" aria-pressed="false" aria-describedby="cti-note-${i}"><span class="fg-label">${label}</span><span>${text}</span></button>`
+      : `<div class="cti-line"><label class="fg-label" for="cti-goal">${label}</label><textarea id="cti-goal" name="goal" rows="1" required maxlength="80" autocomplete="off" enterkeyhint="done" aria-describedby="cti-note-${i}">${defaultGoal}</textarea></div>`).join('')}
     <small class="cti-small">An example brief. Nothing is sent.</small>
     <button class="cti-seal" type="submit" aria-label="Seal the brief" data-dock><svg viewBox="0 0 72 72" aria-hidden="true">${wax}</svg></button>
     <output class="fg-sr" aria-live="polite"></output>
@@ -51,7 +51,10 @@ function mountBrief(root, form, signal) {
   function read(i) {
     if (i === current) return;
     current = i;
-    rows.forEach((row, k) => row.toggleAttribute('data-on', k === i));
+    rows.forEach((row, k) => {
+      row.toggleAttribute('data-on', k === i);
+      if (row.matches('button')) row.setAttribute('aria-pressed', String(k === i));
+    });
     turns.forEach((turn, k) => turn.toggleAttribute('data-on', k === i + 1));
   }
   // 0: the seal is in the hand above the paper; 1: it is on it.
@@ -142,7 +145,9 @@ function mountRoom(root, dial, signal) {
     request.toggleAttribute('data-long', request.textContent.length > 48);
   };
   const take = story(dial, signal, t => { stop(); show(t); });
-  dial.addEventListener('change', () => {
+  // Clicking the room already shown plays it too. A new choice will fire change.
+  for (const type of ['click', 'change']) dial.addEventListener(type, e => {
+    if (type === 'click' && e.target.value !== dial.dataset.app) return;
     take(); stop(); write();
     frame(dial, stations.indexOf(picked()) / (stations.length - 1));
     status.textContent = `From #cataly on ${picked()}, via your hub to the lead`;

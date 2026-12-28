@@ -78,7 +78,7 @@ function mountTicket(ticket, signal) {
   ticket.addEventListener('change', () => { touched = true; inspect(); }, {signal});
   inspect();
   visitor().then(found => {
-    if (signal.aborted || touched || !found.os) return;
+    if (signal.aborted || touched || !found.os || (found.os === 'windows' && !found.known)) return;
     machine = found;
     ticket.querySelector(`[name=os][value=${found.os}]`).checked = true;
     ticket.querySelector(`[name=arch][value=${found.arch}]`).checked = true;
@@ -113,8 +113,8 @@ function mountStrip(strip, signal) {
   strip.addEventListener('copied', advance, {signal});
   strip.querySelector('[data-step-done]').addEventListener('click', advance, {signal});
   choose();
-  visitor().then(({os}) => {
-    if (signal.aborted || touched || os !== 'windows') return;
+  visitor().then(({os, known}) => {
+    if (signal.aborted || touched || os !== 'windows' || !known) return;
     strip.querySelector('[value=windows]').checked = true;
     choose();
   });

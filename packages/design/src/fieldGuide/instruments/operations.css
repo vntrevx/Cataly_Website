@@ -74,7 +74,7 @@
 .ci-cable path { fill: none; stroke: color-mix(in srgb, var(--scene-fg) 46%, var(--scene-bg)); stroke-width: 2.5; stroke-linecap: round; transition: stroke var(--motion-duration-medium); }
 .ci-bay[data-route="running"] .ci-cable path { stroke: var(--scene-accent); }
 .ci-bay[data-route="waiting"] .ci-cable path { stroke-dasharray: 1 7; }
-.ci-plug { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: var(--component-target); height: var(--component-target); cursor: grab; touch-action: none; }
+.ci-plug { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: var(--component-target); height: var(--component-target); cursor: grab; touch-action: pan-y pinch-zoom; }
 .ci-plug svg { width: .875rem; height: 1.75rem; }
 @media (hover: hover) { .ci-plug:hover svg { scale: 1.18; } }
 .ci-bay[data-held] .ci-plug { cursor: grabbing; }

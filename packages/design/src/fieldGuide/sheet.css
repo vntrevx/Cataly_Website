@@ -193,7 +193,7 @@
    composition with a step less air. */
 @media (min-width: 901px) and (min-height: 641px) and (max-height: 780px) {
   .fg-page { --space-top: 5.25rem; --space-foot: 2rem; }
-  .fg-head h2 { font-size: min(var(--type-title-size), 7svh); }
+  .fg-head h2 { font-size: var(--type-title-short-size); }
   .fg-column, .fg-state { row-gap: var(--space-lg); }
 }
 @media (prefers-reduced-motion: reduce) {

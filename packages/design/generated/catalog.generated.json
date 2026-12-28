@@ -291,6 +291,12 @@
       "css": "--type-display-weight"
     },
     {
+      "path": "typography.displayShort.size",
+      "value": "min(var(--type-display-size), 30svh)",
+      "resolved": "min(var(--type-display-size), 30svh)",
+      "css": "--type-display-short-size"
+    },
+    {
       "path": "typography.lead.family",
       "value": "\"Bodoni Moda\", Georgia, serif",
       "resolved": "\"Bodoni Moda\", Georgia, serif",
@@ -439,6 +445,18 @@
       "value": 700,
       "resolved": 700,
       "css": "--type-title-weight"
+    },
+    {
+      "path": "typography.titleShort.size",
+      "value": "min(var(--type-title-size), 7svh)",
+      "resolved": "min(var(--type-title-size), 7svh)",
+      "css": "--type-title-short-size"
+    },
+    {
+      "path": "typography.verb.size",
+      "value": "clamp(1.5rem, 9svh, var(--type-lead-size))",
+      "resolved": "clamp(1.5rem, 9svh, var(--type-lead-size))",
+      "css": "--type-verb-size"
     }
   ],
   "rounded": [
@@ -825,6 +843,36 @@
       "value": "clamp(4rem, 19vw, 27rem)",
       "resolved": "clamp(4rem, 19vw, 27rem)",
       "css": "--component-intro-word"
+    },
+    {
+      "path": "components.introWordPlainHeight",
+      "value": 1.18,
+      "resolved": 1.18,
+      "css": "--component-intro-word-plain-height"
+    },
+    {
+      "path": "components.introWordPlainMax",
+      "value": "14vw",
+      "resolved": "14vw",
+      "css": "--component-intro-word-plain-max"
+    },
+    {
+      "path": "components.introWordPlainMin",
+      "value": "4rem",
+      "resolved": "4rem",
+      "css": "--component-intro-word-plain-min"
+    },
+    {
+      "path": "components.introWordPlainRoom",
+      "value": "calc(100svh - 2.5rem)",
+      "resolved": "calc(100svh - 2.5rem)",
+      "css": "--component-intro-word-plain-room"
+    },
+    {
+      "path": "components.introWordShortRoom",
+      "value": "93svh",
+      "resolved": "93svh",
+      "css": "--component-intro-word-short-room"
     },
     {
       "path": "components.jumpTime",

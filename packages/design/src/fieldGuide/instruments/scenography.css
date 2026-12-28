@@ -97,7 +97,7 @@
 .pf-stone { left: 33.2%; top: 50.1%; }
 .pf-lens {
   position: absolute; left: 0; top: 0; width: var(--component-lens-size); aspect-ratio: 1; border-radius: 50%;
-  pointer-events: auto; touch-action: none; cursor: grab; will-change: transform;
+  pointer-events: auto; touch-action: pan-y pinch-zoom; cursor: grab; will-change: transform;
 }
 .pf-lens[data-held] { cursor: grabbing; }
 .pf-lens svg { display: block; width: 100%; height: 100%; overflow: visible; transform: scale(var(--size, 1)); transition: scale var(--component-settle-time) var(--component-settle-curve); }

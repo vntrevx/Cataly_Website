@@ -68,8 +68,10 @@ export function mountCopy(button, status, signal, page) {
     button.dispatchEvent(new CustomEvent("copied", { bubbles: true }));
   }
   async function copy() {
+    if (signal.aborted) return;
     // Refused, or not there at all: outside a secure page the browser has no clipboard to offer.
     try { await navigator.clipboard.writeText(command); } catch {
+      if (signal.aborted) return;
       getSelection().selectAllChildren(button.parentElement.querySelector("code"));
       answer("selected", say.blocked);
       return;

@@ -66,7 +66,11 @@ function mountLane(root, read, signal) {
     take(); lift(n);
     if (!seen.has(n) && seen.add(n).size === parts.length) onward(read);
   }
-  strips.addEventListener('change', e => choose(Number(e.target.value)), {signal});
+  for (const type of ['click', 'change']) strips.addEventListener(type, e => {
+    // Before the first choice the checked strip is still the one the page shows.
+    if (type === 'click' && e.target !== inputs[up] && !(up < 0 && e.target.checked)) return;
+    choose(Number(e.target.value));
+  }, {signal});
   // Run a finger along the strips and each comes up as it passes.
   drag(strips, signal, {
     late: true, sideways: true,
@@ -167,7 +171,10 @@ function mountRecord(file, signal) {
     return over ? far.indexOf(Math.min(...far)) : -1;
   };
 
-  file.addEventListener('change', e => { take(); glide(Number(e.target.value)); }, {signal});
+  for (const type of ['click', 'change']) file.addEventListener(type, e => {
+    if (type === 'click' && e.target !== inputs[on]) return;
+    take(); glide(Number(e.target.value));
+  }, {signal});
   // It goes wherever it is taken and settles on the nearest claim, or back
   // between her fingers. A tap sends it to the next claim.
   let from;

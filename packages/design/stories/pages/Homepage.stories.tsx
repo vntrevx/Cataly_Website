@@ -94,7 +94,7 @@ export const NoPlace: Story = {
   play: async ({ canvasElement }) => {
     const stage = await ready(canvasElement), address = location.pathname + location.search;
     try {
-      for (const [hash, there] of [['', 'opening'], ['#lanes', 'lanes']]) {
+      for (const [hash, there] of [['', 'opening'], ['#lanes', 'lanes'], ['#get%2Dstarted', 'get-started'], ['#%', 'opening']]) {
         history.replaceState(null, '', address + hash);
         for (const place of [42, {}, 'x', [0], [99, .5], [0, 450], [0, NaN]]) {
           window.scrollTo(0, document.documentElement.scrollHeight);

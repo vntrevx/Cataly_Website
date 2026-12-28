@@ -78,7 +78,8 @@ function mountApproval(root, card, signal) {
     let undo = false;
     drag(hold, signal, {
       start() { undo = state !== 'ready'; if (!undo) lay(hold); },
-      end(went, taken) { if (undo && !taken) decide('ready'); else if (under === hold) letGo(); },
+      move() { if (under === hold) letGo(); },
+      end(went, taken) { if (undo && !went && !taken) decide('ready'); else if (under === hold) letGo(); },
     });
     hold.addEventListener('contextmenu', e => e.preventDefault(), {signal});
   }

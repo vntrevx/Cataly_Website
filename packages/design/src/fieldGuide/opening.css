@@ -136,10 +136,10 @@
 @media (min-width: 560px) and (max-height: 500px), (min-width: 901px) and (max-height: 640px) {
   /* The verbs keep below the bar's dark ground for as long as there is height
      for it; the wordmark takes what they leave. */
-  .fg-opening .intro { --verb: clamp(1.5rem, 9svh, var(--type-lead-size)); --verbs-top: clamp(var(--component-bar) + var(--space-sm), 21svh, var(--component-bar) + var(--space-xl)); }
+  .fg-opening .intro { --verb: var(--type-verb-size); --verbs-top: clamp(var(--component-bar) + var(--space-sm), 21svh, var(--component-bar) + var(--space-xl)); }
   .fg-opening .verbs { top: var(--verbs-top); font-size: var(--verb); }
-  .fg-opening .intro h1 { font-size: min(var(--component-intro-word), 93svh - var(--verbs-top) - 3 * var(--verb) * var(--type-display-height)); }
-  .fg-opening :is(.lane h2, .follow) { font-size: min(var(--type-display-size), 30svh); }
+  .fg-opening .intro h1 { font-size: min(var(--component-intro-word), var(--component-intro-word-short-room) - var(--verbs-top) - 3 * var(--verb) * var(--type-display-height)); }
+  .fg-opening :is(.lane h2, .follow) { font-size: var(--type-display-short-size); }
   .fg-opening .request h2 { margin-bottom: 0; font-size: var(--type-title-size); }
   .fg-opening .request p { max-width: none; }
   .fg-opening .request .guide-entry { margin-top: 0; }

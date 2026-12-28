@@ -31,6 +31,11 @@ const clamp01 = n => Math.min(1, Math.max(0, n));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const round2 = n => Math.round(n * 100) / 100;
 
+export function hashId(hash) {
+  const id = hash.slice(1);
+  try { return decodeURIComponent(id); } catch { return id; }
+}
+
 /**
  * @param {{
  *   page: HTMLElement, stage: HTMLElement, world: HTMLElement, night: HTMLElement, paper: HTMLElement, track: HTMLElement,
@@ -504,7 +509,7 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
   function returnTo(state) {
     const [stretch, through] = [state?.place].flat(), segment = segments[stretch];
     if (segment && through >= 0 && through <= 1) place(segment.start + through * segment.len);
-    else land(location.hash.slice(1)) || land(spreads[0].el.id);
+    else land(hashId(location.hash)) || land(spreads[0].el.id);
   }
 
   // A link to another stop is a cut: the camera is simply there, a function
@@ -555,7 +560,7 @@ export function mountBoard({ page, stage, world, night: nightLayer, paper, track
   page.addEventListener("click", ev => {
     const link = ev.target.closest('a[href^="#"]');
     if (!link || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-    if (jump(link.hash.slice(1))) ev.preventDefault();
+    if (jump(hashId(link.hash))) ev.preventDefault();
   }, { signal });
 
   // The next part, for a reader who steps instead of scrolling: the page

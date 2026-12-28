@@ -6,7 +6,10 @@
 .cti-brief {
   --stamp: 0; --seal: var(--component-seal-size); position: relative; display: grid; gap: var(--space-md); padding: var(--space-lg) var(--space-lg) var(--space-md);
 }
-.cti-line { position: relative; padding-bottom: var(--space-sm); border-bottom: var(--component-line) solid var(--color-paper-mark); }
+.cti-line {
+  position: relative; padding: 0 0 var(--space-sm); border: 0; border-bottom: var(--component-line) solid var(--color-paper-mark);
+  background: transparent; color: inherit; font: inherit; text-align: start;
+}
 .cti-line::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--component-line)); height: var(--component-focus-width);
   background: var(--color-ruby-deep); transform: scaleX(0); transform-origin: 0 0;
@@ -15,7 +18,7 @@
 .cti-line[data-on]::after { transform: none; }
 .cti-line .fg-label { color: var(--color-paper-quiet); transition: color var(--motion-duration-medium); }
 .cti-line[data-on] .fg-label { color: var(--color-ruby-deep); }
-.cti-line p { margin-top: var(--space-xs); }
+.cti-line .fg-label + span { display: block; margin-top: var(--space-xs); }
 .cti-line textarea {
   display: block; width: 100%; min-height: var(--component-target); margin-block: calc(-1 * var(--space-xs)); field-sizing: content; resize: none; overflow: hidden;
   padding: calc((var(--component-target) - var(--type-code-size) * var(--type-code-height)) / 2) 0;

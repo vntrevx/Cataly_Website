@@ -27,6 +27,59 @@ async function dragTo(node: HTMLElement, target: Element) {
   await fireEvent.pointerUp(node, await carry(node, to.clientX - from.clientX, to.clientY - from.clientY));
 }
 
+/** Both notes can be opened from the keyboard without sealing the brief. */
+export const BriefByKeyboard: Story = {
+  args: { id: 'example' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement), brief = one(canvasElement, '[data-instrument="example"]');
+    const constraint = canvas.getByRole('button', { name: /^Constraint/ }), proof = canvas.getByRole('button', { name: /^Proof/ });
+    await userEvent.click(canvas.getByRole('textbox', { name: 'Outcome' }));
+    await userEvent.tab();
+    await expect(constraint).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect(constraint).toHaveAttribute('aria-pressed', 'true');
+    await expect(one(canvasElement, '.cti-says > [data-on]')).toHaveTextContent('Existing callers must not need to change.');
+    await userEvent.tab();
+    await expect(proof).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect(proof).toHaveAttribute('aria-pressed', 'true');
+    await expect(constraint).toHaveAttribute('aria-pressed', 'false');
+    await expect(one(canvasElement, '.cti-says > [data-on]')).toHaveTextContent('Name the test that ran');
+    await expect(brief).not.toHaveAttribute('data-sealed');
+  },
+};
+
+/** Choosing what the story already shows takes it over, even without a change event. */
+export const SelectedAgain: Story = {
+  args: { id: 'channels' },
+  render: () => <>{['channels', 'lanes', 'proof', 'ops', 'workers'].map(id => <Sheet key={id} id={id} />)}</>,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [room, lane, record, watch, bay] = ['channels', 'lanes', 'proof', 'ops', 'workers'].map(id => one(canvasElement, `[data-instrument="${id}"]`));
+    await userEvent.click(canvas.getByRole('radio', { name: 'Discord' }));
+    await expect(one(room, 'output')).toHaveTextContent('From #cataly on Discord');
+    tell(room, .1);
+    await userEvent.click(canvas.getByRole('radio', { name: 'Worktree' }));
+    tell(lane, 1);
+    await expect(canvas.getByRole('radio', { name: 'Worktree' })).toBeChecked();
+    tell(record, .35);
+    const first = within(record).getAllByRole('radio')[0];
+    await userEvent.click(first);
+    tell(record, 1);
+    await expect(first).toBeChecked();
+    const dial = within(watch).getByRole('slider');
+    dial.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    tell(watch, 1);
+    await expect(dial).toHaveValue('0');
+    tell(bay, .3);
+    await userEvent.click(canvas.getByRole('radio', { name: /^Remote/ }));
+    tell(bay, 1);
+    await expect(bay.dataset.route).toBe('waiting');
+    await waitFor(() => expect(one(room, '.cti-route > li:last-child')).toHaveAttribute('data-node', 'done'), { timeout: 4000 });
+  },
+};
+
 /** A strip of the picture, its key and what is read about it are one choice. */
 export const Lanes: Story = {
   args: { id: 'lanes' },
@@ -95,11 +148,23 @@ export const ApprovalByHand: Story = {
     await expect(palm).not.toHaveAttribute('data-held');
     await expect(card.dataset.state).toBe('ready');
 
+    // Leaving the palm cancels the timer even with the button still down.
+    const away = await carry(palm, 60, 0);
+    await expect(palm).not.toHaveAttribute('data-held');
+    await new Promise(resolve => setTimeout(resolve, parseFloat(getComputedStyle(card).getPropertyValue('--component-hold-time'))));
+    await expect(card.dataset.state).toBe('ready');
+    await fireEvent.pointerUp(palm, away);
+
     await fireEvent.pointerDown(palm, at);
     await userEvent.click(canvas.getByRole('button', { name: 'Hold' }));
     await expect(palm).not.toHaveAttribute('data-held');
     await expect(card.dataset.state).toBe('held');
     await fireEvent.pointerUp(palm, at);
+    await fireEvent.pointerUp(palm, await carry(palm, 60, 0));
+    await expect(card.dataset.state).toBe('held');
+    await fireEvent.pointerDown(palm, at);
+    await fireEvent.pointerCancel(palm, at);
+    await expect(card.dataset.state).toBe('held');
     await userEvent.click(canvas.getByRole('button', { name: 'Hold' }));
     await expect(card.dataset.state).toBe('ready');
 
@@ -107,6 +172,9 @@ export const ApprovalByHand: Story = {
     await waitFor(() => expect(card.dataset.state).not.toBe('ready'), { timeout: 3000 });
     await fireEvent.pointerUp(palm, at);
     await waitFor(() => expect(card.dataset.state).toBe('failed'), { timeout: 5000 });
+    await fireEvent.pointerDown(palm, at);
+    await fireEvent.pointerUp(palm, at);
+    await expect(card.dataset.state).toBe('ready');
   },
 };
 

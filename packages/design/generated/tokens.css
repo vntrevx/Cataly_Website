@@ -63,6 +63,11 @@
   --component-intro-skip-size: .875rem;
   --component-intro-stroke: 2px;
   --component-intro-word: clamp(4rem, 19vw, 27rem);
+  --component-intro-word-plain-height: 1.18;
+  --component-intro-word-plain-max: 14vw;
+  --component-intro-word-plain-min: 4rem;
+  --component-intro-word-plain-room: calc(100svh - 2.5rem);
+  --component-intro-word-short-room: 93svh;
   --component-jump-time: 620ms;
   --component-lamp-size: 1.375rem;
   --component-lens-size: 8.25rem;
@@ -129,6 +134,7 @@
   --type-code-weight: 500;
   --type-display-family: "Bodoni Moda", Georgia, serif;
   --type-display-height: 0.98;
+  --type-display-short-size: min(var(--type-display-size), 30svh);
   --type-display-size: clamp(3rem, 8.4vw, 8.4rem);
   --type-display-tracking: -.055em;
   --type-display-weight: 700;
@@ -154,7 +160,9 @@
   --type-subhead-weight: 500;
   --type-title-family: "Bodoni Moda", Georgia, serif;
   --type-title-height: 1.02;
+  --type-title-short-size: min(var(--type-title-size), 7svh);
   --type-title-size: clamp(2.25rem, 4.1vw, 4.25rem);
   --type-title-tracking: -.04em;
   --type-title-weight: 700;
+  --type-verb-size: clamp(1.5rem, 9svh, var(--type-lead-size));
 }

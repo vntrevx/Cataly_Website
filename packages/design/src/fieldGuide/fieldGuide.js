@@ -4,7 +4,7 @@
 import { openingHtml, defineOpening } from "./opening.ts";
 import { chapters, install, docs } from "./content.js";
 import { sheetHtml, beats, mountInstruments, fitSheets } from "./sheet.js";
-import { mountBoard } from "./board.js";
+import { hashId, mountBoard } from "./board.js";
 import { commandHtml, copyKey } from "../components/copyKey.js";
 import { guideHtml, atlasHtml, mountGuide } from "./guide.js";
 import { slipHtml, mountSlip } from "./slip.js";
@@ -128,7 +128,7 @@ export function mountFieldGuide(page) {
 }
 
 /** The sheets one after another (plain.css). Nothing follows the scroll: links, history and Tab are the browser's own. */
-function mountPlain(page, begin = location.hash.slice(1)) {
+function mountPlain(page, begin = hashId(location.hash)) {
   const opening = page.querySelector("opening-progress"), sheets = page.querySelectorAll(".fg-opening, .fg-chapter, .fg-closing");
   page.toggleAttribute("data-plain", true);
   Object.assign(page.dataset, { ground: "dark", at: opening.id });

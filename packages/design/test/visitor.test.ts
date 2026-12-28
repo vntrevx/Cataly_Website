@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-type Hints = { mobile: boolean, platform: string, getHighEntropyValues?: (names: string[]) => Promise<{ architecture: string }> };
+type Hints = { mobile: boolean, platform: string, getHighEntropyValues?: (names: string[]) => Promise<{ architecture: string, platformVersion?: string }> };
 
 /** What visitor.js makes of a browser; it asks once a page, so each browser gets a fresh copy. */
 async function seen(userAgent: string, { touches = 0, hints }: { touches?: number, hints?: Hints } = {}) {
@@ -25,6 +25,21 @@ describe('the visitor\'s own machine', () => {
     const named = (platform: string, architecture: string): Hints => ({ mobile: false, platform, getHighEntropyValues: async () => ({ architecture }) });
     expect(await seen(linux, { hints: named('macOS', 'arm') })).toEqual({ os: 'macos', arch: 'arm64', known: true, phone: false });
     expect(await seen(linux, { hints: named('Linux', 'x86') })).toEqual({ os: 'linux', arch: 'x86_64', known: true, phone: false });
+  });
+
+  it.each([
+    ['13.0.0', true],
+    ['10.0.0', false],
+    [undefined, false],
+  ] as const)('checks for Windows 11 with platform version %s', async (platformVersion, known) => {
+    const hints: Hints = {
+      mobile: false, platform: 'Windows',
+      getHighEntropyValues: async names => ({
+        architecture: names.includes('architecture') ? 'x86' : '',
+        platformVersion: names.includes('platformVersion') ? platformVersion : undefined,
+      }),
+    };
+    expect(await seen('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', { hints })).toEqual({ os: 'windows', arch: 'x86_64', known, phone: false });
   });
 
   it('falls back when the hints are refused or have no processor to ask for', async () => {
