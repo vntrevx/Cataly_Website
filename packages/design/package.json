@@ -9,7 +9,9 @@
     ".": "./src/index.ts",
     "./field-guide": "./src/fieldGuide/fieldGuide.js",
     "./styles.css": "./src/fieldGuide/styles.css",
+    "./docs": "./src/docs/docs.js",
     "./docs.css": "./src/docs/docs.css",
+    "./copy-key": "./src/components/copyKey.js",
     "./tokens.css": "./generated/tokens.css",
     "./tokens": "./generated/tokens.ts",
     "./assets/*": "./src/assets/*"
